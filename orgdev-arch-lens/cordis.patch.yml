@@ -1,0 +1,15 @@
+# Profile patch for the orgdev DEV architecture lens.
+#
+# One insert row makes this package a live Loader entry; @deepseek-ai/dsh-client-modules
+# only scans live entries for a `dsh.client` declaration. The Host half registers a
+# read-only HTTP surface under /arch-lens/api, the browser half registers the sidebar
+# icon and the `main` page. Config can be overridden by the user's patch layer.
+- insert:
+    - id: orgdev-arch-lens
+      name: dsh-plugin-orgdev-arch-lens
+      config:
+        repoPath: /workspace/ainativeorg-dev
+        repoSlug: ln9527/ainativeorg-dev
+        cacheTtlMs: 60000
+        snapshotIntervalMs: 600000
+        snapshotRetention: 30

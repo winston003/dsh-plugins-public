@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "orgdev Architecture Lens",
+    "description": "Read-only global and role views that drill from entry points to issues, PRs, components and evidence, with provenance, freshness, gaps and permission scope."
+  }
+}
