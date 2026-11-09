@@ -21,11 +21,20 @@ const { test } = require('node:test');
 const { createReviewEngine } = require('../host/review-core.cjs');
 const { createCameraStore, sanitizeCamera } = require('../host/camera.js');
 
-const WORKSPACE_ROOT = path.resolve(__dirname, '..', '..', '..');
-const APP_ROOT = path.join(WORKSPACE_ROOT, 'agent-tower-replica');
-const EVIDENCE_ROOT = WORKSPACE_ROOT;
-const SOURCES_VIEWS = path.join(APP_ROOT, 'views.json');
-const LEGACY_DATA = path.join(APP_ROOT, '.review-data');
+const BUNDLED_DIR = path.join(__dirname, '..', 'bundled-data');
+let WORKSPACE_ROOT = path.resolve(__dirname, '..', '..', '..');
+let APP_ROOT = path.join(WORKSPACE_ROOT, 'agent-tower-replica');
+let EVIDENCE_ROOT = WORKSPACE_ROOT;
+let SOURCES_VIEWS = path.join(APP_ROOT, 'views.json');
+let LEGACY_DATA = path.join(APP_ROOT, '.review-data');
+
+if (!require('node:fs').existsSync(SOURCES_VIEWS)) {
+  WORKSPACE_ROOT = BUNDLED_DIR;
+  APP_ROOT = BUNDLED_DIR;
+  EVIDENCE_ROOT = BUNDLED_DIR;
+  SOURCES_VIEWS = path.join(BUNDLED_DIR, 'views.json');
+  LEGACY_DATA = path.join(BUNDLED_DIR, 'review-data');
+}
 
 const sha = async (file) => crypto.createHash('sha256').update(await fs.readFile(file)).digest('hex');
 

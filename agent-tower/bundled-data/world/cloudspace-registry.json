@@ -1,0 +1,181 @@
+{
+ "generatedAt": "2026-11-09T02:40:38",
+ "source": "~/.dsh/storages/workspace.json(DSH workspaceRegistry 持久化,实测读取)",
+ "linkage": {
+  "path_to_workspaceId_to_sessionIds": "✅ 实锤(本文件即真实数据)",
+  "session_to_deliverables": "❌ UNKNOWN——本地 4 个大会话全文搜索 'produced' 零命中;deliverables 登记为平台侧能力(dsh-plugin-deliverable-download),本机 DSH 实例无该字段。页面交付墙对本机楼显示 UNKNOWN,不补 mock。"
+ },
+ "registered_workspace_count": 17,
+ "workspaces": [
+  {
+   "workspaceId": "32ad8ab2-4cde-4e56-a7b6-c7a3c28126dd",
+   "path": "/Users/whilewon/dsh-personal-agent",
+   "title": "dsh-personal-agent",
+   "sessionCount": 20,
+   "sessionIds_sample": [
+    "session-90c3f223-5f7a-4265-8134-e6ea7fc124f6",
+    "session-d77a1188-46e9-4e63-8d39-127d68541813",
+    "session-07d1928d-8c28-47f7-80cb-50cf10891d71"
+   ]
+  },
+  {
+   "workspaceId": "663145ce-58e5-42ba-9f41-87325f280595",
+   "path": "/Users/whilewon/.dsh/state/superagent",
+   "title": "superagent",
+   "sessionCount": 4,
+   "sessionIds_sample": [
+    "session-068ba40d-8aab-47ab-90fb-1adc22e8ac67",
+    "session-81e16786-6bdc-496b-b59e-1689f7a17cfa",
+    "session-cb35c76a-1c31-4354-b2ea-76795eca532a"
+   ]
+  },
+  {
+   "workspaceId": "5e855072-0238-4f19-977e-6a27e0d14381",
+   "path": "/Users/whilewon/src/refactor-hero-cta-69b7c3ef7781",
+   "title": "refactor-hero-cta-69b7c3ef7781",
+   "sessionCount": 4,
+   "sessionIds_sample": [
+    "session-4fa25979-a6fd-406b-a5aa-0acd12a3b2bf",
+    "session-4a5e888b-b0a9-4056-a723-21633955426c",
+    "session-c847aaf7-7a55-4c5f-9c6c-052a4d0e4589"
+   ]
+  },
+  {
+   "workspaceId": "33924b72-9c7d-4f54-abd7-f336b777b623",
+   "path": "/Users/whilewon/src/update-copper-report-31f13bc495a3",
+   "title": "update-copper-report-31f13bc495a3",
+   "sessionCount": 2,
+   "sessionIds_sample": [
+    "session-077aac45-9d1e-4c92-b534-7bc1c859a284",
+    "worker-31f13bc495a38bcdf1f1b0538c435d2d"
+   ]
+  },
+  {
+   "workspaceId": "a19e70c0-15e4-49a0-95bf-70475f62dd89",
+   "path": "/Users/whilewon/src/generate-east-followup-fc9b4c56aba1",
+   "title": "generate-east-followup-fc9b4c56aba1",
+   "sessionCount": 2,
+   "sessionIds_sample": [
+    "session-84f93a7e-4704-46c6-8c0a-bf6c5742812f",
+    "worker-fc9b4c56aba199f8d983a5cf89102b21"
+   ]
+  },
+  {
+   "workspaceId": "e1bf984d-7cac-4b60-a96e-96417d19b073",
+   "path": "/Users/whilewon/src/fix-readme-typos-782ae3a6637f",
+   "title": "fix-readme-typos-782ae3a6637f",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "worker-782ae3a6637f433c264e8b9446254e57"
+   ]
+  },
+  {
+   "workspaceId": "43621136-baad-491a-8620-02cb8f24bbb2",
+   "path": "/Users/whilewon/src/check-deploy-workflow-26642dc8adff",
+   "title": "check-deploy-workflow-26642dc8adff",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "worker-26642dc8adffb7809d29b40c16de4ff8"
+   ]
+  },
+  {
+   "workspaceId": "edade7ff-ee27-4e5b-b4a2-1568f30ee2f0",
+   "path": "/Users/whilewon/workspace/dsh-mobile-collab",
+   "title": "dsh-mobile-collab",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "session-08732e0e-c745-450d-8bf1-316b9858af94"
+   ]
+  },
+  {
+   "workspaceId": "20e3597b-d1c2-4c0b-9e3f-f594efe7903c",
+   "path": "/Users/whilewon/src/docs-link-and-cleanup-bbcc00529ee4",
+   "title": "docs-link-and-cleanup-bbcc00529ee4",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "worker-bbcc00529ee4ddc33e9399c98bf4e499"
+   ]
+  },
+  {
+   "workspaceId": "78827b1b-18b0-4a32-bacd-ddb06f2dcb9b",
+   "path": "/Users/whilewon/src/clean-dead-links-docs-96801bb8124f",
+   "title": "clean-dead-links-docs-96801bb8124f",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "worker-96801bb8124f5447815e7931233f8a6f"
+   ]
+  },
+  {
+   "workspaceId": "3ddde5f4-4d3b-4361-b72e-eb1cdc1b5aa9",
+   "path": "/Users/whilewon/src/research-dsh-mobile-plugins-160a25137cc7",
+   "title": "research-dsh-mobile-plugins-160a25137cc7",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "worker-160a25137cc7f2a54a0a1ff12306d7be"
+   ]
+  },
+  {
+   "workspaceId": "4b47fc0b-c7b6-425f-85a9-626286c1703d",
+   "path": "/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-isolated-state",
+   "title": "feishu-isolated-state",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "orchestrator-69c7d6eeb4d20fa745e9c2b9d4b31815"
+   ]
+  },
+  {
+   "workspaceId": "6e891386-5cf1-427c-b676-648bb3a9f336",
+   "path": "/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-test-work/draft-copper-summary-1fc3cc5f8803",
+   "title": "draft-copper-summary-1fc3cc5f8803",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "worker-1fc3cc5f8803a2a0a0d7dcb522b2d8a5"
+   ]
+  },
+  {
+   "workspaceId": "e8de6321-c69e-46a6-8abf-13832e667ee0",
+   "path": "/Users/whilewon/src/verify-pipeline-readonly-3c932327328e",
+   "title": "verify-pipeline-readonly-3c932327328e",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "worker-3c932327328e4a374bd40c676e7c19d8"
+   ]
+  },
+  {
+   "workspaceId": "1dd57217-8a79-4895-a44b-af7d91fd5362",
+   "path": "/Users/whilewon/src/verify-member-a-readonly-d5e4c39000a4",
+   "title": "verify-member-a-readonly-d5e4c39000a4",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "worker-d5e4c39000a4e870ee69085268fa80a2"
+   ]
+  },
+  {
+   "workspaceId": "82bc8a39-0f53-4bb1-9ff9-e016e7324150",
+   "path": "/Users/whilewon/src/verify-member-b-readonly-077d59314be1",
+   "title": "verify-member-b-readonly-077d59314be1",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "worker-077d59314be186018fc2350dad32a7d5"
+   ]
+  },
+  {
+   "workspaceId": "fc753673-abba-4af5-a491-fd3802e0dcc1",
+   "path": "/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-test-work/draft-client-followup-54cbf74df32b",
+   "title": "draft-client-followup-54cbf74df32b",
+   "sessionCount": 1,
+   "sessionIds_sample": [
+    "worker-54cbf74df32b8763aa81882725f827a1"
+   ]
+  }
+ ],
+ "grouping_by_parent_dir": {
+  "/Users/whilewon": 1,
+  "/Users/whilewon/.dsh/state": 1,
+  "/Users/whilewon/src": 11,
+  "/Users/whilewon/workspace": 1,
+  "/Users/whilewon/workspace/guomao-ppt-pack/08-issue": 1,
+  "/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-test-work": 2
+ },
+ "note": "普通子目录(gateway/plugins 等)不在本表——它们是目录,不是登记工作区。目录组织资源,工作空间组织工作。"
+}

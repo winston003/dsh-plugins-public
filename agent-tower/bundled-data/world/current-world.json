@@ -1,0 +1,93 @@
+{
+ "generatedAt": "2026-11-09T01:10:59",
+ "generator": "ZCode 会话(world-snapshot v1)",
+ "note": "本快照由 Agent 会话生成;来源逐条标注。OpenViking 记忆层未纳入本版(候选摘要需 owner 决定可见类目)。",
+ "sources": [
+  {
+   "level": "L2 权威",
+   "what": "Documents 顶层领域(路由表 §6 的物理层)",
+   "count": 15,
+   "items": [
+    "50-创造与事业",
+    "90-档案",
+    "FDE",
+    "Lining-Org",
+    "deepseek-harness",
+    "ha7ch-school",
+    "临时",
+    "人本Wiki",
+    "元思考",
+    "公众号仓库",
+    "复刻认知实验",
+    "工作",
+    "待解析文档",
+    "解析产出",
+    "追踪"
+   ],
+   "origin": "~/Documents(实测目录)"
+  },
+  {
+   "level": "L1 原文",
+   "what": "workspace 代码/项目工作区",
+   "count": 72,
+   "items": [
+    ".claude",
+    ".dashou-git",
+    ".hermes-scratch",
+    ".spec-workflow",
+    "DeepTutor",
+    "JevEmbed",
+    "LLM-knowledgeBase",
+    "MiniCPM-OCR-repo",
+    "OpenMAIC",
+    "agent-eval",
+    "ainativeorg-dev",
+    "antigravity-proxy",
+    "arch-lens-candidate",
+    "careeros",
+    "dashou-eval-fixture",
+    "dashou-sensitive-path-rc30",
+    "decision-model",
+    "deepseek-harness",
+    "dsh-autodiscovery-v3",
+    "dsh-intelligence-site",
+    "dsh-jev-guard",
+    "dsh-memory-isolated",
+    "dsh-mobile-collab",
+    "dsh-mobile-runtime",
+    "dsh-observatory-web",
+    "dsh-official-platform",
+    "dsh-personal-agent",
+    "dsh-plugin",
+    "dsh-superagent-prototype",
+    "dsh-task-board",
+    "dsh-widget-renderer",
+    "evidence-based-humanizer",
+    "expert-note",
+    "external-watch",
+    "guomao-collab-demo",
+    "guomao-dsh-demo",
+    "guomao-ppt-pack",
+    "hermes-metalearn",
+    "hermit",
+    "huashu-motion-test"
+   ],
+   "truncated": true,
+   "origin": "~/workspace(实测目录)"
+  },
+  {
+   "level": "L1 原文",
+   "what": "活跃任务(真实 Current 文件)",
+   "count": 1,
+   "items": [
+    {
+     "name": "lining DEV 沙箱运维",
+     "path": "~/workspace/lining/.continuity/current.md",
+     "sha256": "4814c1f4d594…",
+     "mtime": "11-04 05:44"
+    }
+   ],
+   "origin": "各任务 Current/HANDOFF"
+  }
+ ]
+}

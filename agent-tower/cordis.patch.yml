@@ -3,7 +3,7 @@
     - id: dsh-agent-tower
       name: dsh-plugin-agent-tower
       config:
-        # 4173 对照项目的根目录（views.json、world/、.review-data 的权威快照）
-        sourceRoot: /Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af
-        # 本插件自己的可变状态（意见 append-only、视角记忆、迁移导入）
-        dataRoot: ./data
+        # 可选：如果指定了自定义快照目录则优先读取；未指定或文件缺失时自动使用插件内置快照
+        sourceRoot: ""
+        # 本机评阅流水与持久化数据目录（未指定时默认为插件目录下的 data）
+        dataRoot: ""

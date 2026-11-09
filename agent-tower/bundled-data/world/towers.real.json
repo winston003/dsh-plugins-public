@@ -1,0 +1,71 @@
+{
+ "generatedAt": "11-09 01:15",
+ "mode": "real-snapshot",
+ "source": "world/current-world.json + Documents/workspace 实测目录",
+ "towers": [
+  {
+   "id": "a",
+   "label": "A 座",
+   "name": "Documents · 权威域",
+   "desc": "经确认的认识、决定与路由",
+   "status": "权威层",
+   "accent": "#a764d5",
+   "items": 15,
+   "sessions": 2,
+   "files": 0,
+   "path": "~/Documents",
+   "floors": [
+    "50-创造与事业",
+    "90-档案",
+    "FDE",
+    "Lining-Org",
+    "deepseek-harness",
+    "ha7ch-school",
+    "临时",
+    "人本Wiki",
+    "元思考",
+    "公众号仓库",
+    "…共 15 个领域"
+   ]
+  },
+  {
+   "id": "b",
+   "label": "B 座",
+   "name": "workspace · 项目域",
+   "desc": "7 个你的 + 65 个别人/待归属的项目",
+   "status": "活跃",
+   "accent": "#ddaa25",
+   "items": 72,
+   "sessions": 2,
+   "files": 0,
+   "path": "~/workspace",
+   "floors": [
+    "agent-tower-replica(本页)",
+    "ainativeorg-dev",
+    "lining",
+    "dsh-personal-agent",
+    "careeros",
+    "…其余见工作世界卡"
+   ]
+  },
+  {
+   "id": "c",
+   "label": "C 座",
+   "name": "Agents · 入口域",
+   "desc": "四个执行入口 + 记忆层的真实状态",
+   "status": "部分在线",
+   "accent": "#91b94a",
+   "items": 5,
+   "sessions": 1,
+   "files": 0,
+   "path": "多入口",
+   "floors": [
+    "ZCode(本会话·活跃)",
+    "Codex(独立入口)",
+    "Hermes(暂停·无额度)",
+    "ChatGPT(云端·记忆未接入)",
+    "OpenViking(记忆·摘要层)"
+   ]
+  }
+ ]
+}

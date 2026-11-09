@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { buildState } from './host/state.js';
 import { createLinkService } from './host/link.js';
@@ -65,22 +66,37 @@ function timingSafeEqual(a, b) {
 
 export async function apply(ctx, config = {}) {
   const opts = { ...DEFAULTS, ...config };
-  const sourceRoot = path.resolve(opts.sourceRoot);
-  const dataRoot = path.resolve(opts.dataRoot);
+  const pkgDir = path.dirname(fileURLToPath(import.meta.url));
+  const bundledDir = path.join(pkgDir, 'bundled-data');
+  const sourceRoot = (opts.sourceRoot && fs.existsSync(opts.sourceRoot))
+    ? path.resolve(opts.sourceRoot)
+    : bundledDir;
+  const dataRoot = path.resolve(opts.dataRoot || path.join(pkgDir, 'data'));
   const writeToken = crypto.randomBytes(32).toString('base64url');
   const bootedAt = new Date().toISOString();
 
-  if (!fs.existsSync(sourceRoot)) {
-    console.error('[dsh-agent-tower] sourceRoot 不存在，插件不注册数据面：', sourceRoot);
-    return;
-  }
   fs.mkdirSync(dataRoot, { recursive: true, mode: 0o700 });
+
+  // 灵活解析 viewsFile 与 legacyDataRoot：支持主工作区、自定义目录与插件内置快照回退
+  const viewsCandidates = [
+    path.join(sourceRoot, 'agent-tower-replica', 'views.json'),
+    path.join(sourceRoot, 'views.json'),
+    path.join(bundledDir, 'views.json'),
+  ];
+  const viewsFile = viewsCandidates.find(f => fs.existsSync(f)) || viewsCandidates[2];
+
+  const legacyCandidates = [
+    path.join(sourceRoot, 'agent-tower-replica', '.review-data'),
+    path.join(sourceRoot, '.review-data'),
+    path.join(bundledDir, 'review-data'),
+  ];
+  const legacyDataRoot = legacyCandidates.find(d => fs.existsSync(d)) || legacyCandidates[2];
 
   const reviewEngine = await createReviewEngine({
     evidenceRoot: sourceRoot,
-    viewsFile: path.join(sourceRoot, 'agent-tower-replica', 'views.json'),
+    viewsFile,
     dataRoot,
-    legacyDataRoot: path.join(sourceRoot, 'agent-tower-replica', '.review-data'),
+    legacyDataRoot,
   });
 
 
@@ -146,6 +162,14 @@ export async function apply(ctx, config = {}) {
       if (req.headers['sec-fetch-site'] === 'cross-site') {
         throw Object.assign(new Error('拒绝跨站请求'), { code: 'cross_site_refused', status: 403 });
       }
+
+      // 1. DSH 登录门鉴权检查（与 orgdev-arch-lens 完全一致）
+      // 保护同源/回环路由不被未登录的本机进程或外部脚本绕过鉴权。
+      const rejection = ctx.get?.('connection')?.requestRejection?.({ headers: req.headers });
+      if (rejection) {
+        return json(res, rejection, { ok: false, error: rejection === 401 ? 'unauthenticated' : 'untrusted_origin' });
+      }
+
 
       if (method === 'GET' && (p === '/api/ping' || p === '/ping')) {
         return json(res, 200, { ok: true, mark: 'dsh-agent-tower-host-v1', bootedAt, sourceRoot, dataRoot, link: { selection: linkService.files.selection, followups: linkService.files.followups } });
@@ -313,38 +337,83 @@ export async function apply(ctx, config = {}) {
       async execute(args) {
         const full = await state();
         const section = args && args.section;
-        if (section === 'mapping') return { mapping: full.mapping, viewsMeta: full.viewsMeta };
-        if (section === 'review') return { review: full.review };
-        if (section === 'camera') return { camera: { storage: 'localStorage', key: 'agent-tower.camera.v1', note: '每层机位由浏览器 localStorage 持久化（与 4173 原版同键同结构）' } };
-        // 摘要里去掉 writeToken 与厚重快照，保持可读
-        return {
-          generatedAt: full.generatedAt,
-          instance: full.instance,
-          live: full.live,
-          view: full.view ? {
-            id: full.view.id, label: full.view.label,
-            towers: full.view.towers.map((t) => ({ id: t.id, label: t.label, sessions: t.sessions, floors: t.floors.map((f) => ({ index: f.index, name: f.name, registration: f.registration, workspaceId: f.workspaceId, sessionCount: f.sessionCount })), overflow: t.overflow.length })),
-          } : null,
-          mappingSummary: { exact: full.mapping?.exactCount, dailySnapshot: full.mapping?.dailySnapshotCount, unregistered: full.mapping?.unregisteredCount, unresolved: full.mapping?.unresolvedCount, missing: full.mapping?.missingCount, liveRegistry: full.mapping?.liveRegistryCount, orphan: full.mapping?.orphanWorkspaces },
-          review: { items: full.review.items.map((i) => ({ id: i.id, status: i.status, machine: !!i.machine, latest: i.latestReceipt ? { decision: i.latestReceipt.decision, origin: i.latestReceipt.origin, at: i.latestReceipt.at } : null })), receiptCount: full.review.receiptCount, legacyReceiptCount: full.review.legacyReceiptCount, dshReceiptCount: full.review.dshReceiptCount, worker: full.review.worker },
-          camera: { storage: 'localStorage', key: 'agent-tower.camera.v1' },
-          selection: {
-            towerId: full.selection.towerId,
-            floorIndex: full.selection.floorIndex,
-            floorName: full.selection.floorName,
-            workspaceId: full.selection.workspaceId,
-            sessionId: full.selection.sessionId,
-            registered: full.selection.registered,
-            updatedAt: full.selection.updatedAt,
-            empty: !full.selection.towerId,
-          },
-          followups: {
-            count: full.followups.count,
-            latest: full.followups.entries.slice(0, 5).map((f) => ({ requestId: f.requestId, status: f.status, summary: f.summary, at: f.at })),
-            note: full.followups.note,
-          },
-          permissions: full.permissions,
-        };
+        let result;
+        if (section === 'mapping') result = { mapping: full.mapping, viewsMeta: full.viewsMeta };
+        else if (section === 'review') result = { review: full.review };
+        else if (section === 'camera') result = { camera: { storage: 'localStorage', key: 'agent-tower.camera.v1', note: '每层机位由浏览器 localStorage 持久化（与 4173 原版同键同结构）' } };
+        else {
+          result = {
+            generatedAt: full.generatedAt || new Date().toISOString(),
+            instance: full.instance || {},
+            live: full.live || {},
+            view: full.view ? {
+              id: full.view.id || null,
+              label: full.view.label || null,
+              towers: (full.view.towers || []).map((t) => ({
+                id: t.id || null,
+                label: t.label || null,
+                sessions: typeof t.sessions === 'number' ? t.sessions : null,
+                floors: (t.floors || []).map((f) => ({
+                  index: f.index || 0,
+                  name: f.name || null,
+                  registration: f.registration || null,
+                  workspaceId: f.workspaceId || null,
+                  sessionCount: typeof f.sessionCount === 'number' ? f.sessionCount : null,
+                })),
+                overflow: (t.overflow || []).length,
+              })),
+            } : null,
+            mappingSummary: {
+              exact: full.mapping?.exactCount ?? 0,
+              dailySnapshot: full.mapping?.dailySnapshotCount ?? 0,
+              unregistered: full.mapping?.unregisteredCount ?? 0,
+              unresolved: full.mapping?.unresolvedCount ?? 0,
+              missing: full.mapping?.missingCount ?? 0,
+              liveRegistry: full.mapping?.liveRegistryCount ?? 0,
+              orphan: full.mapping?.orphanWorkspaces ?? [],
+            },
+            review: {
+              items: (full.review?.items || []).map((i) => ({
+                id: i.id || null,
+                status: i.status || null,
+                machine: !!i.machine,
+                latest: i.latestReceipt ? {
+                  decision: i.latestReceipt.decision || null,
+                  origin: i.latestReceipt.origin || null,
+                  at: i.latestReceipt.at || null,
+                } : null,
+              })),
+              receiptCount: full.review?.receiptCount ?? 0,
+              legacyReceiptCount: full.review?.legacyReceiptCount ?? 0,
+              dshReceiptCount: full.review?.dshReceiptCount ?? 0,
+              worker: full.review?.worker || null,
+            },
+            camera: { storage: 'localStorage', key: 'agent-tower.camera.v1' },
+            selection: {
+              towerId: full.selection?.towerId ?? null,
+              floorIndex: full.selection?.floorIndex ?? null,
+              floorName: full.selection?.floorName ?? null,
+              workspaceId: full.selection?.workspaceId ?? null,
+              sessionId: full.selection?.sessionId ?? null,
+              registered: !!full.selection?.registered,
+              updatedAt: full.selection?.updatedAt ?? null,
+              empty: !full.selection?.towerId,
+            },
+            followups: {
+              count: full.followups?.count ?? 0,
+              latest: (full.followups?.entries || []).slice(0, 5).map((f) => ({
+                requestId: f.requestId || null,
+                status: f.status || null,
+                summary: f.summary || null,
+                at: f.at || null,
+              })),
+              note: full.followups?.note ?? null,
+            },
+            permissions: full.permissions || {},
+          };
+        }
+        // 关键保证：严格无损 JSON 序列化，将所有可能的 undefined 清理为 null，防止 DSH tool-runner 校验失败
+        return JSON.parse(JSON.stringify(result, (k, v) => (v === undefined ? null : v)));
       },
     }), 'agent-tower:tool');
   }

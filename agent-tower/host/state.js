@@ -12,6 +12,37 @@ import { promises as fs } from 'node:fs';
 import { existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const BUNDLED_DIR = path.join(__dirname, '..', 'bundled-data');
+
+function resolveSnapshotFile(sourceRoot, relative) {
+  const candidates = [
+    path.join(sourceRoot, 'agent-tower-replica', relative),
+    path.join(sourceRoot, relative),
+    path.join(BUNDLED_DIR, relative),
+    path.join(BUNDLED_DIR, 'agent-tower-replica', relative),
+  ];
+  for (const c of candidates) {
+    if (existsSync(c)) return c;
+  }
+  return candidates[0];
+}
+
+function resolveWorldFile(sourceRoot, name) {
+  const candidates = [
+    path.join(sourceRoot, 'world', name),
+    path.join(sourceRoot, name),
+    path.join(BUNDLED_DIR, 'world', name),
+  ];
+  for (const c of candidates) {
+    if (existsSync(c)) return c;
+  }
+  return candidates[0];
+}
+
 
 const TOWER_ACCENTS = ['#a764d5', '#ddaa25', '#91b94a'];
 const TOWER_X = [-3.2, 0, 3.2];
@@ -265,15 +296,19 @@ function floorsReasons(towers) {
 }
 
 function snapshotLayer(sourceRoot) {
-  const worldDir = path.join(sourceRoot, 'world');
-  const cloudspace = readJson(path.join(worldDir, 'cloudspace-registry.json'), null);
-  const towersReal = readJson(path.join(worldDir, 'towers.real.json'), null);
-  const currentWorld = readJson(path.join(worldDir, 'current-world.json'), null);
+  const cloudspaceFile = resolveWorldFile(sourceRoot, 'cloudspace-registry.json');
+  const towersRealFile = resolveWorldFile(sourceRoot, 'towers.real.json');
+  const currentWorldFile = resolveWorldFile(sourceRoot, 'current-world.json');
+  const viewsFile = resolveSnapshotFile(sourceRoot, 'views.json');
+
+  const cloudspace = readJson(cloudspaceFile, null);
+  const towersReal = readJson(towersRealFile, null);
+  const currentWorld = readJson(currentWorldFile, null);
   const files = [
-    ['world/cloudspace-registry.json', path.join(worldDir, 'cloudspace-registry.json')],
-    ['world/towers.real.json', path.join(worldDir, 'towers.real.json')],
-    ['world/current-world.json', path.join(worldDir, 'current-world.json')],
-    ['agent-tower-replica/views.json', path.join(sourceRoot, 'agent-tower-replica', 'views.json')],
+    ['world/cloudspace-registry.json', cloudspaceFile],
+    ['world/towers.real.json', towersRealFile],
+    ['world/current-world.json', currentWorldFile],
+    ['agent-tower-replica/views.json', viewsFile],
   ].map(([label, file]) => {
     let stat = null;
     try { stat = { exists: true, mtime: null }; } catch { stat = { exists: false }; }
@@ -297,8 +332,8 @@ export async function buildState(ctx, deps) {
     agents: liveAgents(ctx),
     note: '3092 实例实时数据；没有该服务的字段显示为 unavailable，不推测',
   };
-  const viewsFile = path.join(sourceRoot, 'agent-tower-replica', 'views.json');
-  const dailyRegistry = readJson(path.join(sourceRoot, 'world', 'cloudspace-registry.json'), null);
+  const viewsFile = resolveSnapshotFile(sourceRoot, 'views.json');
+  const dailyRegistry = readJson(resolveWorldFile(sourceRoot, 'cloudspace-registry.json'), null);
   const { view, viewsMeta, mapping } = await mapFloors(ctx, live.registry, dailyRegistry, viewsFile);
   const snapshot = snapshotLayer(sourceRoot);
   const review = await reviewEngine.snapshot();

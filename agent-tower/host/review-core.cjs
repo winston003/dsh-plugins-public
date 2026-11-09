@@ -42,12 +42,20 @@ const SOURCES = Object.freeze({
 });
 
 const hash = (v) => crypto.createHash('sha256').update(v).digest('hex');
+const BUNDLED_DIR = path.join(__dirname, '..', 'bundled-data');
 const fail = (code, message, status = 400) => Object.assign(new Error(message), { code, status });
 const contained = (root, target) => target.startsWith(root + path.sep);
 
 async function readFixed(root, relative, max = 1024 * 1024) {
-  const file = path.resolve(root, relative);
-  if (!contained(root, file)) throw fail('outside_scope', '文件不在授权读取范围内', 403);
+  let file = path.resolve(root, relative);
+  if (!contained(root, file) || !fsSync.existsSync(file)) {
+    const bundled = path.resolve(BUNDLED_DIR, relative);
+    if (fsSync.existsSync(bundled)) {
+      file = bundled;
+    } else if (!contained(root, file)) {
+      throw fail('outside_scope', '文件不在授权读取范围内', 403);
+    }
+  }
   const real = await fs.realpath(file);
   if (real !== file) throw fail('symlink_refused', '不读取被链接替换的材料', 403);
   const handle = await fs.open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
@@ -83,8 +91,14 @@ function dataSummary(text) {
 }
 
 function loadViews(viewsFile) {
-  try { return JSON.parse(fsSync.readFileSync(viewsFile, 'utf8')); }
-  catch (error) { return { views: [], invariants: [], principles: [], loadError: error.message }; }
+  try {
+    if (fsSync.existsSync(viewsFile)) return JSON.parse(fsSync.readFileSync(viewsFile, 'utf8'));
+    const b = path.join(BUNDLED_DIR, 'views.json');
+    if (fsSync.existsSync(b)) return JSON.parse(fsSync.readFileSync(b, 'utf8'));
+  } catch (error) {
+    return { views: [], invariants: [], principles: [], loadError: error.message };
+  }
+  return { views: [], invariants: [], principles: [] };
 }
 
 function readJsonl(file) {
@@ -109,10 +123,17 @@ function validReceipt(row) {
  * @param {string} options.legacyDataRoot 4173 的 .review-data（只读，既有意见/回执）
  */
 async function createReviewEngine(options) {
-  const evidenceRoot = await fs.realpath(options.evidenceRoot);
-  const dataRoot = path.resolve(options.dataRoot);
-  const legacyDataRoot = path.resolve(options.legacyDataRoot);
-  const viewsFile = path.resolve(options.viewsFile);
+  let evidenceRoot = BUNDLED_DIR;
+  try {
+    if (options.evidenceRoot && fsSync.existsSync(options.evidenceRoot)) {
+      evidenceRoot = await fs.realpath(options.evidenceRoot);
+    }
+  } catch {
+    evidenceRoot = BUNDLED_DIR;
+  }
+  const dataRoot = path.resolve(options.dataRoot || path.join(__dirname, '..', 'data'));
+  const legacyDataRoot = path.resolve(options.legacyDataRoot || path.join(BUNDLED_DIR, 'review-data'));
+  const viewsFile = path.resolve(options.viewsFile || path.join(BUNDLED_DIR, 'views.json'));
   let diskReady = false;
   const ledger = path.join(dataRoot, 'opinions.jsonl');
 
@@ -130,13 +151,19 @@ async function createReviewEngine(options) {
 
   /** 4173 .review-data 既有意见：只读，不重写、不重复消费。 */
   async function legacyReceipts() {
-    try { return readJsonl(path.join(legacyDataRoot, 'opinions.jsonl')).filter(validReceipt); }
-    catch { return []; }
+    try {
+      const primary = path.join(legacyDataRoot, 'opinions.jsonl');
+      const file = fsSync.existsSync(primary) ? primary : path.join(BUNDLED_DIR, 'review-data', 'opinions.jsonl');
+      return readJsonl(file).filter(validReceipt);
+    } catch { return []; }
   }
 
   async function workerLedger() {
-    try { return readJsonl(path.join(legacyDataRoot, 'worker-ledger.jsonl')); }
-    catch { return []; }
+    try {
+      const primary = path.join(legacyDataRoot, 'worker-ledger.jsonl');
+      const file = fsSync.existsSync(primary) ? primary : path.join(BUNDLED_DIR, 'review-data', 'worker-ledger.jsonl');
+      return readJsonl(file);
+    } catch { return []; }
   }
 
   /** legacy 账本冻结指纹：只读存档，证明插件没有改写 4173 的意见/回执。 */
