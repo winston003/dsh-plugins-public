@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildEnvelope, parseMarkdownSections, parseSkill } from '../lib/collect.mjs'
+import { buildEnvelope, parseMarkdownSections, parseSkill, gitState, defaultRepoPath } from '../lib/collect.mjs'
 
 const AT = '2026-11-08T00:00:00.000Z'
 
@@ -135,3 +135,39 @@ test('skill frontmatter is parsed without executing it', () => {
   const meta = parseSkill('---\nname: orgdev\ndescription: 本地或 DEV 内的 orgdev 运维入口\n---\n\n# body')
   assert.deepEqual(meta, { name: 'orgdev', description: '本地或 DEV 内的 orgdev 运维入口' })
 })
+
+test('gitState: returns unknown safely on null, undefined or unavailable data', () => {
+  assert.equal(gitState(null).status, 'unknown')
+  assert.equal(gitState(undefined).status, 'unknown')
+  assert.equal(gitState({ status: 'unavailable', data: null }).status, 'unknown')
+  assert.equal(gitState({ status: 'unavailable', data: null }).note, 'git 源不可用（unavailable）；不推断源码态')
+  assert.equal(gitState({ data: {} }).status, 'unknown')
+
+  const verified = gitState({ data: { branch: 'main', headShort: '1234567', dirtyCount: 0 }, collectedAt: '2026-11-09' })
+  assert.equal(verified.status, 'verified')
+  assert.equal(verified.value, 'main@1234567')
+})
+
+test('buildEnvelope: tolerates unavailable git source without throwing null branch error', () => {
+  const sources = fixtureSources().map((s) => (s.id === 'git'
+    ? { ...s, status: 'unavailable', data: null, summary: '无法读取本地 Git 仓库' }
+    : s))
+  const env = buildEnvelope({ config: { repoSlug: 'ln9527/ainativeorg-dev', repoPath: '/nonexistent/path' }, sources })
+  assert.ok(env)
+  assert.ok(env.components.length > 0)
+  for (const comp of env.components) {
+    assert.equal(comp.state.source.status, 'unknown')
+  }
+})
+
+test('defaultRepoPath: respects DSH_ARCH_LENS_REPO_PATH environment variable override', () => {
+  const oldEnv = process.env.DSH_ARCH_LENS_REPO_PATH
+  try {
+    process.env.DSH_ARCH_LENS_REPO_PATH = '/custom/env/repo'
+    assert.equal(defaultRepoPath(), '/custom/env/repo')
+  } finally {
+    if (oldEnv === undefined) delete process.env.DSH_ARCH_LENS_REPO_PATH
+    else process.env.DSH_ARCH_LENS_REPO_PATH = oldEnv
+  }
+})
+
