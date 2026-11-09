@@ -6,27 +6,39 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20.x, 22.x]
+
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node-version }}
 
-      - name: Syntax check client.js
+      - name: Check client.js syntax (agent-tower)
         run: node --check agent-tower/client.js
 
-      - name: Rebuild agent-tower client (clean reproducibility)
-        run: cd agent-tower && node scripts/build-client.mjs
-
-      - name: Re-check generated client.js syntax
-        run: node --check agent-tower/client.js
+      - name: Verify clean client reproduction (agent-tower)
+        run: |
+          cd agent-tower
+          node scripts/build-client.mjs
+          node --check client.js
 
       - name: Run agent-tower unit tests
-        run: cd agent-tower && node tests/review-camera.test.cjs
+        run: |
+          cd agent-tower
+          npm test
 
       - name: Run orgdev-arch-lens tests
-        run: cd orgdev-arch-lens && npm test
+        run: |
+          cd orgdev-arch-lens
+          npm test
