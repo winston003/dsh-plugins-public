@@ -35,7 +35,13 @@ import {
 
 export const OPS_CLIENT = '/opt/orgdev-ops-client'
 export const DEFAULT_CONFIG = {
-  repoPath: '/workspace/ainativeorg-dev',
+  repoPath: (() => {
+    const defaultP = '/workspace/ainativeorg-dev';
+    const localP = '/Users/whilewon/workspace/ainativeorg-dev';
+    try { if (existsSync(defaultP)) return defaultP; } catch (_) {}
+    try { if (existsSync(localP)) return localP; } catch (_) {}
+    return defaultP;
+  })(),
   repoSlug: 'ln9527/ainativeorg-dev',
   cacheTtlMs: 60_000,
   snapshotIntervalMs: 600_000,
@@ -743,7 +749,7 @@ function buildComponentState(component, gitData, inventory, controller, github) 
   const merged = relatedPrs.filter((pr) => pr.state === 'merged').sort((a, b) => String(b.mergedAt).localeCompare(String(a.mergedAt)))[0] ?? null
   const open = relatedPrs.filter((pr) => pr.state === 'open')
   return {
-    source: gitData ? { status: 'verified', value: `${gitData.data.branch}@${gitData.data.headShort}`, at: gitData.collectedAt, source: 'git', note: `未提交 ${gitData.data.dirtyCount} 项` } : { status: 'unknown', value: null, at: null, source: 'git' },
+    source: (gitData && gitData.data && gitData.data.branch) ? { status: 'verified', value: `${gitData.data.branch}@${gitData.data.headShort}`, at: gitData.collectedAt, source: 'git', note: `未提交 ${gitData.data.dirtyCount} 项` } : { status: 'unknown', value: null, at: null, source: 'git' },
     merged: merged
       ? { status: 'verified', value: `PR #${merged.number} ${merged.mergeCommit?.slice(0, 10) ?? ''}`, at: merged.mergedAt, source: 'github' }
       : { status: 'unknown', value: null, at: null, source: 'github', note: '没有可关联的已合并 PR' },
