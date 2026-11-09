@@ -17,6 +17,101 @@
 - 五个角色视图、Issue/PR 证据抽屉、快照对比、权限边界、只读行为、鉴权与脱敏全部保留。
 - **隔离 UI 契约测试**：`test/ui-contract.test.mjs` 静态锁定上述性质——暗色只用 14 个主题 token、无裸色值、窄宽媒体查询规则、焦点态、连线三种线型与三个箭头、证据措辞；新增时先跑出失败再修（本轮 3 个具体失败：无箭头锚点、无纯函数化键盘目标、证据措辞未导出/无 hint）。
 
+## v0.3 范围台账 + 权限边界页（2026-11-09，Step 1+2）
+
+把 3D 实验里验证过的两张“表”搬回 2D，默认页和权限入口都改了：
+
+- **默认页 = 范围台账**：主体 `winston003`（DEV 沙盒 · orgdev SSH 范围内）、数据面覆盖条（7/10 来源新鲜）、计数（5 层 / 17 实体 / 9 连线 / 2 跨层 / 7 缺口 / 5 门 / 3 墙外 / 6 规则）、**「现在最该看」**（按优先级聚合：不可用来源 → 无权限缺口 → 过期巡检 → 焦点 Issue → 控制层失败 → 未接入缺口 → 需复核来源，最多 4 项，可点击下钻）。
+- **权限页**（左侧 rail 新增「权限」）：墙内 5 道门（能做什么 / 不能做什么 / 审批 / 实时来源状态 / 文档原文 + sha256）、墙外 3 处、6 条规则、「入口 ≠ 闸门」，底部可展开 `OPS-ACCOUNT.md` 原文。
+- 权限边界快照随插件携带：`lib/boundary.mjs` + `scripts/build-boundary.mjs` + `lib/boundary.generated.mjs`，构建时逐条校验文档引用仍存在，测试包含 `--check` 漂移检查；界面明确写“文档规则快照，不是实时权限探测”。
+- SummaryBar 改为：数据面 7/10 新鲜 · 不可用 · 跨层 2 · 已知缺口 7 · Issue/PR · 预算。
+- 新增纯函数：`buildScope`（范围台账）、`analyzeFaults`（跨层分类）、`priorityItems`（最该看排序）；测试 57 → **71**（含边界引用/哈希/`--check`）。
+- 只改客户端：Host 路由、采集协议、快照存储均未动；客户端 bundle 已同步安装目录并 toggle 重注册，刷新页面即生效。
+
+### Step 5 收尾（第三批）：选中态统一换背景 + 移除 3D（2026-11-09，已落地）
+
+- **所有选中/激活态都换背景**，不再只给边框：
+  - 左侧视角 tab 激活：品牌色底 + 左侧 3px 色条 + 品牌色文字；
+  - 实体选中：17% 品牌色底 + 2px 品牌边框 + 外圈光晕 + 「已选中」徽章；
+  - 连线选中：3.8px 品牌色线，连接清单对应行同步换底色；
+  - 按钮 / chip 按下：16–18% 品牌色底；列表行按下：18% 品牌色底；
+  - 键盘焦点（`:focus-visible`）同样带背景，不只轮廓。
+- 选中态测试：断言这些选择器必须包含 `background`（不能只有 border）。
+- 3D 插件已从 profile 移除，workspace 源码归档到 `/tmp/arch-lens-3d-archive-20261109`（未删档，可恢复）。
+- 测试 81 → **82**。
+- 浏览器截图仍受 DSH 401 登录门限制，需你刷新后自截。
+
+### Step 5 收尾（第二批）：键盘导航 + 标签防重叠（2026-11-09，已落地）
+
+- **键盘导航覆盖实体与连线**：Tab 进入五层本体（容器可聚焦）→ 方向键在「实体 + 连线」序列中循环移动 → 回车/空格打开详情；当前位置有品牌色焦点框（`oal-node-keyfocus` / `oal-edge-keyfocus`），底部 `aria-live` 提示「键盘焦点：…（回车打开）」。
+- **连线标签防重叠**：同一几何下确定性地把相邻标签下移（`layoutEdgeLabels`），不随渲染抖动；跨层标签与普通标签共用同一基线策略。
+- 测试 78 → **81**（方向键回绕/边界、标签碰撞偏移、键盘 UI 契约）。
+- **浏览器截图证据受环境限制**：本机 `playwright-cli` 访问 `http://127.0.0.1:7001/` 实测只拿到 “dsh web authentication required”（401），shell 内没有登录态，无法代替你的浏览器截取真实页面；截图需要你在刷新后截一张，或等有登录态的会话补。
+
+### Step 5 收尾（第一批）：连线可读性 + 点击后可见状态（2026-11-09，已落地）
+
+- **连线可点**：每条线有更宽的透明命中区，点击打开「连接」抽屉：从/到（可点跳节点抽屉）、类型（已验证/推断/过期/假设）、层差、说明，并声明“这条线只来自数据里的 edges”。
+- **连线可读**：默认显示连线标签，五层本体上方可「隐藏连线标签 / 显示连线标签」；悬停连线会加粗；跨层线保留「跨 N 层」标注。
+- **连接清单可点**：文字版清单每一行变成按钮，带类型徽章、`A → B` 与说明，点击同样打开连接抽屉。
+- **点击后可见**：选中的实体卡片换成品牌色边框 + 浅色底（`oal-node-selected`）；选中的连线加粗（`oal-edge-selected`），其两端实体淡染（`oal-node-related`），与选中实体相连的线也加粗（`oal-edge-related`）。
+- 测试 76 → **78**（连线几何 from/to、边选择类型、连线 UI 契约）。
+
+### Step 4 假设能力影响推演（2026-11-09，已落地）
+
+- 左侧 rail 新增「推演」页：选名称/类型/落层/连接实体/需要权限 →「生成推演」；
+- 结果卡片显示：新增边、跨层数、需要哪道门、审批等级、是否越界、触及来源状态，以及逐条影响项（跨层、越界、人工、门、来源过期、孤立、未声明权限）；
+- 假设节点以**虚线卡片**注入五层本体，并连出**虚线假设边**（`假设连接（非事实）`），点击可在抽屉里看影响；可单个删除或清空全部；
+- 明确标注「假设推演 · 非事实」「不写盘、不安装、不改变任何真实系统」；
+- 真实数据验证：「发布看板插件」落在插件层、连 superagent + 控制层 → 2 条新增边、0 跨层、门 = 固定只读 + 控制服务、审批 = 部分需人、来源 partial 提示；
+- 测试 73 → **76**（新增 `computeImpact`、`buildHypothesisModel`、假设 UI 契约）。
+
+### Step 3 断层判读（2026-11-09，已落地）
+
+- 五层本体上方新增「只看跨层」开关：打开后跨 ≥2 层的连线加粗标黄（并标「跨 N 层」），其余连线与实体淡出；
+- 范围台账里新增「跨层连线（N 条，推断）」折叠清单；架构师视角新增「结构判读：跨层连线」；
+- 判读口径写明：跨层来自 `edges` + 层归属的推断，**不是坏味道评分**；跨层不等于错误；
+- 真实数据：9 条连线中 2 条跨 2 层（插件→入口、Agent→运维）；
+- 测试 71 → **73**（新增连线几何的 delta/fault 断言与 UI 契约）。
+
+## 打开慢的原因与修复（2026-11-09）
+
+**现象**：点开「架构透镜」后右侧主区长时间停在「正在读取只读数据…」。
+
+**实测（本机，只读子进程）**：冷缓存一次完整采集合计 **10.1s**，其中本地来源合计仅约 0.3s（inventory 110ms、controller 126ms、git 1ms），**耗时几乎全部在 GitHub CLI**：
+
+| 步骤 | 实测 |
+| --- | --- |
+| `gh pr list`（20 条 + 7 字段） | 1.5–2.6s（波动大） |
+| `gh issue list` | 0.59s |
+| `gh api user` | 0.49s |
+| `gh pr view` 单次（详情/文件清单） | 0.69s |
+| PR 详情扇出 | 最多 16 个、并发 3 → 约 6 波 ≈ 4–5s |
+
+再叠加 60s 内存缓存：闲置超过 1 分钟后再点就会重新全跑一遍，所以「每次点开都慢」。磁盘上其实每 10 分钟就保存了快照，但宿主从不拿它做首屏。
+
+**修复（stale-while-revalidate）**：
+
+1. 冷缓存时先返回**最新本地快照**（磁盘读，毫秒级），响应标记 `cache.replayed=true`，同时在后台跑真实采集；
+2. 客户端收到 replayed 响应后显示「秒开：本地快照先行」提示，并按 2s→10s 的有界退避自动轮询，后台采集完成后无缝换成新数据；
+3. 详情扇出收紧：16→10 个 PR、并发 3→4（冷启动实测 10.1s→8.3s，请求数与并发同时下降）；
+4. 快照超过 30 分钟视为不可用，退回真实采集，不拿旧快照冒充当前。
+
+**生效范围（重要）**：client 半（client.js）变更在条目重注册时按字节重读，enable/disable 后即生效；**Host 半（index.js、lib/collect.mjs）被 Node ESM 模块缓存持有，enable/disable 只会重建插件 fiber 而不会重新求值模块**，因此这两处修复要等**下一次宿主启动**才生效（无需重装、无需动 symlink）。未重启前首屏仍按旧路径等待完整采集。
+
+## gh 按需加载（2026-11-09 追加）
+
+GitHub 的列表查询很便宜、**PR 文件详情很贵**（每次 `gh pr view` 约 0.7–1s，且最多十几条）。因此把详情改成**意图驱动**：
+
+| 数据 | 加载时机 | 理由 |
+| --- | --- | --- |
+| Issue 列表、PR 列表、身份 | 随信封（冷启动约 2.6s） | 概览「当前关注」、问题入口需要它们 |
+| PR 文件清单/提交/组件推断 | **进入「问题排查/开发者」问题链**或**打开 PR 抽屉**时 | 只有这两处会读文件与组件 |
+
+实测：冷启动 8.3s → **2.6s**；单个 PR 补读约 **1.0s**，只影响被打开的那一条。
+实现：`collectAll({deferPrDetails:true})`（默认）跳过 `gh pr view` 扇出，PR 标记 `detailStatus:not-fetched`；新增只读路由 `GET /arch-lens/api/pr?number=N`（同样走 `requestRejection` 鉴权门，参数校验，失败明确报 `unavailable`），返回该 PR 详情 + 受影响 Issue 的组件重算结果（与 eager 路径共用 `rankComponentDetails` 排序）；客户端在 `IssueChain`/PR 抽屉里自动补读并合并，未加载时文案为「按需读取」而非「缺失/失败」。
+
+**生效范围**：与上一节相同——client 半已随 enable/disable 生效；Host 半（index.js、lib/collect.mjs）需下次宿主启动才生效。未重启前，详情仍按旧路径随冷启动一起拉取（慢，但功能正确）。
+
 **生效条件（client 产物重读）**：client bundle 的 rev 在条目注册时由文件 mtime/ctime/size 派生。本候选的字节已同步进安装目录（node_modules/dsh-plugin-orgdev-arch-lens/client.js），但运行中的宿主仍持有旧 rev 的内存副本；需要宿主重读产物后浏览器才能拿到 v0.2。可选方式：① 重启 DSH web 进程（启动时重读全部 client 产物，不经 pnpm，不动任何 symlink；注意会中断该宿主上的所有会话，请在合适时机自行执行）；② 由宿主内模块显式调用 `clientModules.rebuilt('dsh-plugin-orgdev-arch-lens')`。**回滚**：`cp /tmp/client-v0.1.1-backup.js <安装目录>/client.js`（或 `git show v0.1.1:client.js`）后按同样方式重读即可。
 
 
@@ -87,6 +182,24 @@ target: /home/node/草稿/orgdev-arch-lens
 1. `cordis_inspect_query`（Client `Slots.listSubTree`，root `main`）应出现 key `orgdev-arch-lens`，`sidebar.panellist` 应出现 id `orgdev-arch-lens`。
 2. 刷新 DSH 页面，点左侧「架构透镜」。
 3. Host 路由自检：`GET /arch-lens/api/health` → `{ ok: true, readOnly: true }`。
+
+## 换到另一个 DSH 环境（可移植性）
+
+**能带过去，但要区分三类东西。**
+
+| 类别 | 换环境后 | 说明 |
+| --- | --- | --- |
+| 浏览器半（侧栏入口、页面、五视角、抽屉、快照对比） | 直接可用 | 只依赖 DSH Web shell 契约（`slots` / `__ModuleLoader__` / `--dsw-alias-*` token），与业务环境无关 |
+| 通用数据源（工作区 Git、GitHub、已装插件、技能、DSH 健康） | 改配置即可 | `repoPath`、`repoSlug`、`skillDirs`、`healthUrl` 都是配置项 |
+| 当前环境专属集成（orgdev 巡检、控制层 inspect、预算租约、容器账号白名单） | 默认显示「未接入/不可用」 | 不造假；要用就改配置指向等价接口，或删掉对应适配器 |
+
+**可配置项（`cordis.patch.yml` 的 config，全部有默认值）**：`repoPath`、`repoSlug`、`opsClientDir`（默认 /opt/orgdev-ops-client）、`budgetGrantPath`（默认 /run/orgdev-budget/grant.json）、`workAccounts`（数组；空数组=不过滤账号）、`healthUrl`（默认取 DSH_WEB_URL）、`dshHome`、`profileName`、`skillDirs`。代码里通过 `resolveEnvironment()` 统一解析，缺失的集成只会变成显式 unavailable。
+
+**目标环境硬要求**：① 是 **DSH Web** profile（Host 半注入 `webServer`，headless/ACP/TUI 不适用）；② DSH 版本与 0.2.1-rc.5 的 `slots` / `webServer` / `connection.requestRejection` 契约兼容；③ 若 `connection` 门不存在，路由**失败关闭**返回 503 而不是裸奔（防数据泄漏）；④ `gh` 已登录且对 `repoSlug` 有只读权限。
+
+**安装步骤**（新环境）：`dsh plugin --profile <name> install <本目录或 tgz>`（或它在插件管理器里装）→ 在 profile 的 `cordis.patch.yml` 给 `orgdev-arch-lens` 行补 `config`（至少 `repoPath`、`repoSlug`）→ 重启该宿主 → 打开页面确认：10 个来源各自状态、缺失项显示未接入、无演示数据。
+
+**实测降级**（本机模拟缺 ops-client/预算文件）：`inventory/controller/budget = unavailable`，其余 7 个源照常 fresh，页面不崩、gaps 照常列出。
 
 ## 回滚 / 恢复
 

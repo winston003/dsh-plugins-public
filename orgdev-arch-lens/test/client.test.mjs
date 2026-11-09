@@ -202,5 +202,52 @@ test('edge line classes differ per evidence kind (style, not colour alone)', () 
   const { mod } = loadBundle()
   const { EDGE_LINE_CLASS } = mod.__internals
   const values = Object.values(EDGE_LINE_CLASS)
-  assert.equal(new Set(values).size, 3)
+  assert.equal(new Set(values).size, 4)
+  assert.ok(values.includes('oal-edge-line-hypothesis'), 'hypothetical edges get their own style')
+})
+
+test('replay polling is bounded and the notice is honest about age', () => {
+  const { mod } = loadBundle()
+  const { nextReplayPollMs, replayNotice } = mod.__internals
+  assert.equal(nextReplayPollMs(0), 2000)
+  assert.equal(nextReplayPollMs(6), 10000)
+  assert.equal(nextReplayPollMs(7), null, 'no poll after the bounded schedule')
+  assert.equal(nextReplayPollMs(-1), null)
+  assert.equal(nextReplayPollMs(2.5), null)
+  assert.equal(nextReplayPollMs('2'), null)
+  assert.match(replayNotice({ replayed: true, ageMs: 120000 }), /2 分钟前/)
+  assert.match(replayNotice({ replayed: true, ageMs: 120000 }), /本地快照/)
+  assert.match(replayNotice({ replayed: true }), /本地最近一次快照/)
+  assert.equal(replayNotice({ hit: true, ageMs: 0 }), null)
+  assert.equal(replayNotice(null), null)
+})
+
+test('on-demand PR detail merges only into the requested PR and its issues', () => {
+  const { mod } = loadBundle()
+  const { shouldFetchPrDetail, mergePrDetail } = mod.__internals
+  assert.equal(shouldFetchPrDetail({ detailStatus: 'not-fetched' }), true)
+  assert.equal(shouldFetchPrDetail({ detailStatus: 'ok' }), false)
+  assert.equal(shouldFetchPrDetail(undefined), false)
+  const data = {
+    prs: [
+      { number: 36, title: 'gateway', detailStatus: 'not-fetched', files: [] },
+      { number: 40, title: 'other', detailStatus: 'not-fetched', files: [] },
+    ],
+    issues: [
+      { number: 15, linkedPrs: [36], components: [] },
+      { number: 16, linkedPrs: [40], components: [] },
+    ],
+  }
+  const merged = mergePrDetail(data, {
+    ok: true,
+    number: 36,
+    pr: { number: 36, detailStatus: 'ok', files: ['deploy/gateway.mjs'], components: ['gateway'] },
+    issues: [{ number: 15, components: ['gateway'], componentDetails: [{ id: 'gateway', count: 1 }] }],
+  })
+  assert.equal(merged.prs[0].detailStatus, 'ok')
+  assert.deepEqual([...merged.prs[0].files], ['deploy/gateway.mjs'])
+  assert.equal(merged.prs[1].detailStatus, 'not-fetched', 'other PRs stay untouched')
+  assert.deepEqual([...merged.issues[0].components], ['gateway'])
+  assert.deepEqual([...merged.issues[1].components], [], 'unrelated issue untouched')
+  assert.equal(mergePrDetail(data, { ok: false }), data, 'failed responses never mutate data')
 })

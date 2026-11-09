@@ -8,7 +8,7 @@
  * side, a credential read or a write to another account.
  */
 import { join } from 'node:path'
-import { collectAll, DEFAULT_CONFIG } from './lib/collect.mjs'
+import { collectAll, DEFAULT_CONFIG, enrichEnvelopeWithPrDetail, fetchPrDetail } from './lib/collect.mjs'
 import { createSnapshotStore } from './lib/snapshots.mjs'
 
 export const inject = ['webServer']
@@ -45,19 +45,22 @@ export function apply(ctx, config = {}) {
   })
   const cacheTtlMs = Number.isSafeInteger(cfg.cacheTtlMs) && cfg.cacheTtlMs >= 0 ? cfg.cacheTtlMs : 60_000
   const snapshotIntervalMs = Number.isSafeInteger(cfg.snapshotIntervalMs) && cfg.snapshotIntervalMs >= 0 ? cfg.snapshotIntervalMs : 600_000
+  // A cold page load must not wait for GitHub. Replay the newest durable
+  // snapshot immediately (stale-while-revalidate) and refresh in the
+  // background; only a snapshot older than this bound is treated as unusable.
+  const replayMaxAgeMs = Number.isSafeInteger(cfg.replayMaxAgeMs) && cfg.replayMaxAgeMs > 0 ? cfg.replayMaxAgeMs : 30 * 60_000
+  // Test seam: the real collector spawns read-only subprocesses; tests inject
+  // a stub so replay/refresh logic can be exercised without network access.
+  const collectAllImpl = typeof cfg.collectAll === 'function' ? cfg.collectAll : collectAll
+  const prDetailImpl = typeof cfg.prDetailImpl === 'function' ? cfg.prDetailImpl : fetchPrDetail
 
   let cached = null
   let cachedAt = 0
   let inflight = null
 
-  async function collect(force) {
-    const now = Date.now()
-    if (!force && cached && now - cachedAt < cacheTtlMs) {
-      return { envelope: cached, cache: { hit: true, ageMs: now - cachedAt, ttlMs: cacheTtlMs }, snapshot: { savedId: null, intervalMs: snapshotIntervalMs } }
-    }
-    if (inflight) return inflight
-    inflight = (async () => {
-      const envelope = await collectAll({ config: cfg, ctx })
+  function startRefresh() {
+    return (async () => {
+      const envelope = await collectAllImpl({ config: cfg, ctx })
       cached = envelope
       cachedAt = Date.now()
       let savedId = null
@@ -78,6 +81,44 @@ export function apply(ctx, config = {}) {
     })().finally(() => {
       inflight = null
     })
+  }
+
+  async function replayEnvelope() {
+    try {
+      const rows = await store.list()
+      if (rows.length === 0) return null
+      const newest = rows[0]
+      const ageMs = Date.now() - Date.parse(newest.mtime)
+      if (!Number.isFinite(ageMs) || ageMs > replayMaxAgeMs) return null
+      const saved = await store.read(newest.id)
+      if (!saved?.payload) return null
+      return { envelope: saved.payload, ageMs, id: newest.id }
+    } catch {
+      return null
+    }
+  }
+
+  async function collect(force) {
+    const now = Date.now()
+    if (!force && cached && now - cachedAt < cacheTtlMs) {
+      return { envelope: cached, cache: { hit: true, ageMs: now - cachedAt, ttlMs: cacheTtlMs }, snapshot: { savedId: null, intervalMs: snapshotIntervalMs } }
+    }
+    if (inflight) return inflight
+    if (!force) {
+      const replay = await replayEnvelope()
+      if (replay) {
+        inflight = startRefresh()
+        inflight.catch((error) => {
+          ctx.logger?.warn?.(`arch-lens: background refresh failed: ${String(error?.message ?? error)}`)
+        })
+        return {
+          envelope: replay.envelope,
+          cache: { hit: false, replayed: true, ageMs: replay.ageMs, ttlMs: cacheTtlMs, snapshotId: replay.id },
+          snapshot: { savedId: null, intervalMs: snapshotIntervalMs, dir: store.dir },
+        }
+      }
+    }
+    inflight = startRefresh()
     return inflight
   }
 
@@ -90,7 +131,14 @@ export function apply(ctx, config = {}) {
       // cookie gate automatically. Ask Connection to apply the same Host,
       // Origin and signed-browser-cookie checks the shipped routes get, so a
       // loopback route cannot become an unauthenticated data leak.
-      const rejection = ctx.get?.('connection')?.requestRejection?.({ headers: req.headers })
+      // Fail closed. If a DSH build does not expose the Connection gate, this
+      // loopback route must not serve data unauthenticated.
+      // Keep the method on its service: detaching it loses 'this' and the
+      // Connection gate throws instead of rejecting. Fail closed only when the
+      // service or the method is absent.
+      const connection = ctx.get?.('connection')
+      if (typeof connection?.requestRejection !== 'function') return json(res, 503, { ok: false, error: 'auth_gate_unavailable' })
+      const rejection = connection.requestRejection({ headers: req.headers })
       if (rejection) return json(res, rejection, { ok: false, error: rejection === 401 ? 'unauthenticated' : 'untrusted_origin' })
       if (path === '/arch-lens/api/health') {
         if (method !== 'GET') return json(res, 405, { ok: false, error: 'method_not_allowed' })
@@ -100,6 +148,28 @@ export function apply(ctx, config = {}) {
         if (method !== 'GET') return json(res, 405, { ok: false, error: 'method_not_allowed' })
         const result = await collect(url.searchParams.get('refresh') === '1')
         return json(res, 200, { ok: true, ...result })
+      }
+      if (path === '/arch-lens/api/pr') {
+        // On-demand PR detail: the cold snapshot defers 'gh pr view', so the
+        // browser asks for exactly one PR when the user opens it.
+        if (method !== 'GET') return json(res, 405, { ok: false, error: 'method_not_allowed' })
+        const number = Number(url.searchParams.get('number'))
+        if (!Number.isSafeInteger(number) || number <= 0) return json(res, 400, { ok: false, error: 'bad_number' })
+        let detail
+        try {
+          detail = await prDetailImpl(number, { repoSlug: cfg.repoSlug })
+        } catch (error) {
+          return json(res, 502, { ok: false, error: 'fetch_failed', message: String(error?.message ?? error).slice(0, 200) })
+        }
+        if (!detail?.parsed) {
+          return json(res, 502, { ok: false, error: 'unavailable', detailError: String(detail?.stderr ?? '').slice(0, 300) || `gh exit ${detail?.exitCode}` })
+        }
+        const base = cached ?? { issues: [], prs: [] }
+        const holder = { ...base, prs: (base.prs ?? []).some((pr) => pr.number === number) ? base.prs : [...(base.prs ?? []), { number, title: '', state: 'unknown' }] }
+        const enriched = enrichEnvelopeWithPrDetail(holder, { ...detail.parsed, number })
+        if (!enriched) return json(res, 502, { ok: false, error: 'enrich_failed' })
+        if (cached) cached = enriched.envelope
+        return json(res, 200, { ok: true, number, pr: enriched.pr, issues: enriched.issues, cached: Boolean(cached) })
       }
       if (path === '/arch-lens/api/snapshots') {
         if (method === 'GET') {

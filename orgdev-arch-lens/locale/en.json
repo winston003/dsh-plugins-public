@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "orgdev Architecture Lens",
-    "description": "Read-only global and role views that drill from entry points to issues, PRs, components and evidence, with provenance, freshness, gaps and permission scope."
+    "description": "A read-only scope ledger for winston003, a permission-boundary page (doors, wall, rules), role views, issue-chain drill-down and snapshot comparison."
   }
 }

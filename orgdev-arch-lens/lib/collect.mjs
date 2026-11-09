@@ -16,6 +16,8 @@
  */
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { existsSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { readFile, readdir, stat } from 'node:fs/promises'
 import http from 'node:http'
 import { join } from 'node:path'
@@ -34,15 +36,19 @@ import {
 } from './model.mjs'
 
 export const OPS_CLIENT = '/opt/orgdev-ops-client'
+// The checkout path is deployment-specific: prefer an explicit override, then
+// the container path, then the same checkout under $HOME (native/macOS hosts).
+// A wrong path is not fatal: the git source degrades to 'unavailable' and the
+// component 'source' row reads unknown.
 export function defaultRepoPath() {
-  if (process.env.DSH_ARCH_LENS_REPO_PATH) {
-    return process.env.DSH_ARCH_LENS_REPO_PATH;
+  // An explicit override wins even when the directory is currently absent:
+  // predictable config beats a silent fallback. Only the *default* probes the
+  // filesystem for the checkout location.
+  if (process.env.DSH_ARCH_LENS_REPO_PATH) return process.env.DSH_ARCH_LENS_REPO_PATH
+  for (const candidate of ['/workspace/ainativeorg-dev', join(homedir(), 'workspace', 'ainativeorg-dev')]) {
+    try { if (statSync(candidate).isDirectory()) return candidate } catch {}
   }
-  const defaultP = '/workspace/ainativeorg-dev';
-  const localP = '/Users/whilewon/workspace/ainativeorg-dev';
-  try { if (existsSync(defaultP)) return defaultP; } catch (_) {}
-  try { if (existsSync(localP)) return localP; } catch (_) {}
-  return defaultP;
+  return '/workspace/ainativeorg-dev'
 }
 
 export const DEFAULT_CONFIG = {
@@ -51,9 +57,38 @@ export const DEFAULT_CONFIG = {
   cacheTtlMs: 60_000,
   snapshotIntervalMs: 600_000,
   snapshotRetention: 30,
+  // GitHub PR file/commit details are the slowest source; load them on
+  // intent (triage view / PR drawer) instead of on every cold snapshot.
+  deferPrDetails: true,
 }
 
-const ALLOWED_WORK_ACCOUNTS = new Set(['winston003', 'demo-director', 'demo-a', 'demo-b'])
+export const DEFAULT_WORK_ACCOUNTS = ['winston003', 'demo-director', 'demo-a', 'demo-b']
+
+// Every environment-specific path or allowlist lives here, so the same plugin
+// can run against another native DSH deployment: set the matching plugin
+// config keys (or the standard DSH_* environment variables) instead of editing
+// code. Missing integrations degrade to explicit 未接入 source rows.
+export function resolveEnvironment(config = {}) {
+  const dshHome = config.dshHome || process.env.DSH_HOME || '/data/dsh'
+  const profileName = config.profileName || process.env.DSH_PROFILE || 'webnative'
+  const builtinSkillsDir = join(process.env.DSH_ROOT || '/opt/dsh', 'node_modules/@deepseek-ai/dsh-agent-preset/skills')
+  return {
+    dshHome,
+    profileName,
+    profileDir: config.profileDir || process.env.DSH_PROFILE_DIR || join(dshHome, 'profiles', profileName),
+    repoPath: config.repoPath || defaultRepoPath(),
+    opsClientDir: config.opsClientDir || OPS_CLIENT,
+    budgetGrantPath: config.budgetGrantPath || '/run/orgdev-budget/grant.json',
+    healthUrl: config.healthUrl || process.env.DSH_WEB_URL || 'http://127.0.0.1:7001',
+    // '*' or [] means "every container this account can see"; undefined keeps the orgdev allowlist.
+    workAccounts: Array.isArray(config.workAccounts) && config.workAccounts.length > 0
+      ? config.workAccounts
+      : config.workAccounts === undefined ? DEFAULT_WORK_ACCOUNTS : [],
+    skillDirs: Array.isArray(config.skillDirs) && config.skillDirs.length > 0
+      ? config.skillDirs
+      : [join(dshHome, 'skills'), builtinSkillsDir],
+  }
+}
 
 function localTime(iso) {
   const ms = Date.parse(iso)
@@ -143,9 +178,10 @@ function orgdevServiceFromContainer(name) {
   return match ? match[1] : null
 }
 
-async function collectInventory() {
+async function collectInventory(config = {}) {
   const started = Date.now()
-  const result = await run(process.execPath, [join(OPS_CLIENT, 'inventory.mjs'), 'read'], { timeoutMs: 25_000 })
+  const env = resolveEnvironment(config)
+  const result = await run(process.execPath, [join(env.opsClientDir, 'inventory.mjs'), 'read'], { timeoutMs: 25_000 })
   const parsed = parseJson(result.stdout)
   const collectedAt = new Date().toISOString()
   if (!parsed?.snapshot) {
@@ -184,7 +220,8 @@ async function collectInventory() {
   const inPolicy = orgdevVisible.filter((item) => {
     if (item.service === 'gateway' || item.service === 'ops-control' || item.service === 'converter') return true
     const account = item.service.startsWith('work-') ? item.service.slice('work-'.length) : null
-    return account ? ALLOWED_WORK_ACCOUNTS.has(account) : false
+    const allowed = new Set(env.workAccounts)
+    return account ? allowed.size === 0 || allowed.has(account) : false
   })
   const outOfPolicy = orgdevVisible.filter((item) => !inPolicy.includes(item))
   const other = containers.filter((item) => !item.inScope)
@@ -215,8 +252,9 @@ async function collectInventory() {
   })
 }
 
-async function collectController() {
-  const result = await run(process.execPath, [join(OPS_CLIENT, 'cli.mjs'), 'inspect'], { timeoutMs: 25_000 })
+async function collectController(config = {}) {
+  const env = resolveEnvironment(config)
+  const result = await run(process.execPath, [join(env.opsClientDir, 'cli.mjs'), 'inspect'], { timeoutMs: 25_000 })
   const parsed = parseJson(result.stdout)
   const collectedAt = new Date().toISOString()
   if (!parsed?.checks) {
@@ -259,8 +297,8 @@ async function collectController() {
   })
 }
 
-async function collectBudget() {
-  const path = '/run/orgdev-budget/grant.json'
+async function collectBudget(config = {}) {
+  const path = resolveEnvironment(config).budgetGrantPath
   const collectedAt = new Date().toISOString()
   try {
     const [text, info] = await Promise.all([readFile(path, 'utf8'), stat(path)])
@@ -374,7 +412,15 @@ async function mapLimit(items, limit, fn) {
   return output
 }
 
-async function collectGitHub(repoSlug) {
+// Component attribution shared by the eager path and the on-demand PR detail
+// route, so both rank changed paths identically.
+function rankComponentDetails(counts) {
+  const ranked = [...counts.entries()].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count)
+  const specific = ranked.filter((row) => !['repo', 'docs', 'tests'].includes(row.id))
+  return specific.length > 0 ? specific.slice(0, 4) : ranked.slice(0, 3)
+}
+
+async function collectGitHub(repoSlug, { deferPrDetails = false } = {}) {
   const collectedAt = new Date().toISOString()
   const started = Date.now()
   const [issuesRes, prsRes, userRes] = await Promise.all([
@@ -435,8 +481,8 @@ async function collectGitHub(repoSlug) {
   for (const number of links.get(focusCandidate?.number) ?? []) targets.add(number)
   for (const pr of openPrs) targets.add(pr.number)
   for (const issue of openIssues) for (const number of links.get(issue.number) ?? []) targets.add(number)
-  const detailTargets = [...targets].slice(0, 16)
-  const details = await mapLimit(detailTargets, 3, async (number) => {
+  const detailTargets = deferPrDetails ? [] : [...targets].slice(0, 10)
+  const details = deferPrDetails ? [] : await mapLimit(detailTargets, 4, async (number) => {
     const { parsed, result } = await ghJsonRetry(['pr', 'view', String(number), '-R', repoSlug, '--json', 'files,commits,headRefOid,mergeCommit,mergedAt,state,title,url,body'], 20_000, 2)
     return { number, parsed, stderr: result?.stderr ?? '', exitCode: result?.code ?? null }
   })
@@ -474,9 +520,7 @@ async function collectGitHub(repoSlug) {
     }
     // `repo`, docs and tests are real changed paths but rarely the component a
     // reader must act on. Keep them only when nothing more specific exists.
-    const ranked = [...counts.entries()].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count)
-    const specific = ranked.filter((row) => !['repo', 'docs', 'tests'].includes(row.id))
-    const componentDetails = specific.length > 0 ? specific.slice(0, 4) : ranked.slice(0, 3)
+    const componentDetails = rankComponentDetails(counts)
     return {
       ...issue,
       role: inferIssueRole(issue.title, issue.labels),
@@ -495,7 +539,7 @@ async function collectGitHub(repoSlug) {
     origin: `gh -R ${repoSlug}`,
     scope: '只读 issue/pr 查询；不评论、不合并、不改标签',
     note: `身份 ${String(typeof userRes.parsed === 'string' ? userRes.parsed : userRes.result?.stdout ?? 'unknown').trim() || 'unknown'}`,
-    summary: `${issues.length} 个 Issue（${openIssues.length} 开放），${prs.length} 个 PR（${openPrs.length} 开放）；${detailTargets.length} 个 PR 读了文件清单`,
+    summary: `${issues.length} 个 Issue（${openIssues.length} 开放），${prs.length} 个 PR（${openPrs.length} 开放）；${deferPrDetails ? '文件清单按需读取（未加载）' : `${detailTargets.length} 个 PR 读了文件清单`}`,
     data: {
       repoSlug,
       account: String(typeof userRes.parsed === 'string' ? userRes.parsed : userRes.result?.stdout ?? 'unknown').trim() || 'unknown',
@@ -507,9 +551,9 @@ async function collectGitHub(repoSlug) {
   })
 }
 
-async function collectPlugins(ctx) {
+async function collectPlugins(ctx, config = {}) {
   const collectedAt = new Date().toISOString()
-  const profileDir = process.env.DSH_PROFILE_DIR || join('/data/dsh/profiles', process.env.DSH_PROFILE || 'webnative')
+  const profileDir = resolveEnvironment(config).profileDir
   try {
     const manifest = JSON.parse(await readFile(join(profileDir, 'package.json'), 'utf8'))
     const deps = Object.keys(manifest.dependencies ?? {})
@@ -544,9 +588,9 @@ async function collectPlugins(ctx) {
       ageMs: 0,
       ttlMs: TTL.plugins,
       origin: `${join(profileDir, 'package.json')}`,
-      scope: `profile ${process.env.DSH_PROFILE || 'webnative'}；只读清单`,
+      scope: `profile ${resolveEnvironment(config).profileName}；只读清单`,
       summary: `${deps.length} 个已安装依赖，${bundles.length} 个已选 bundle，${liveClientIds.length} 个实时 client 模块`,
-      data: { profile: process.env.DSH_PROFILE || null, profileDir, bundles, rows, liveClientIds },
+      data: { profile: resolveEnvironment(config).profileName, profileDir, bundles, rows, liveClientIds },
     })
   } catch (error) {
     return source('plugins', 'DSH 插件', {
@@ -635,12 +679,9 @@ function parseSkill(text) {
   return meta.name ? meta : null
 }
 
-async function collectSkills() {
+async function collectSkills(config = {}) {
   const collectedAt = new Date().toISOString()
-  const roots = [
-    { dir: '/data/dsh/skills', source: '账号技能' },
-    { dir: '/opt/dsh/node_modules/@deepseek-ai/dsh-agent-preset/skills', source: '内置技能' },
-  ]
+  const roots = resolveEnvironment(config).skillDirs.map((dir, index) => ({ dir, source: index === 0 ? '账号技能' : '内置技能' }))
   const rows = []
   for (const root of roots) {
     const entries = await readdir(root.dir, { withFileTypes: true }).catch(() => [])
@@ -676,7 +717,7 @@ async function collectSkills() {
   })
 }
 
-async function collectAgents(ctx) {
+async function collectAgents(ctx, config = {}) {
   const collectedAt = new Date().toISOString()
   let count = 0
   try {
@@ -695,7 +736,7 @@ async function collectAgents(ctx) {
   }
   if (!model) {
     try {
-      const profileDir = process.env.DSH_PROFILE_DIR || join('/data/dsh/profiles', process.env.DSH_PROFILE || 'webnative')
+      const profileDir = resolveEnvironment(config).profileDir
       const patch = await readFile(join(profileDir, 'cordis.patch.yml'), 'utf8')
       const block = /- id:\s*agent-default-model\s*\n([\s\S]*?)(?=\n- id:|\n- insert:|$)/.exec(patch)?.[1] ?? ''
       const provider = /provider:\s*([^\s#]+)/.exec(block)?.[1] ?? null
@@ -721,9 +762,9 @@ async function collectAgents(ctx) {
   })
 }
 
-async function collectHealth() {
+async function collectHealth(config = {}) {
   const collectedAt = new Date().toISOString()
-  const url = process.env.DSH_WEB_URL || 'http://127.0.0.1:7001'
+  const url = resolveEnvironment(config).healthUrl
   const [root, api] = await Promise.all([probe(`${url}/`), probe(`${url}/arch-lens/api/health`)])
   const apiAlive = api.ok && (api.status === 200 || api.status === 401)
   return source('health', 'DSH Web 与插件自身', {
@@ -738,23 +779,27 @@ async function collectHealth() {
   })
 }
 
+// The git source object always exists; its 'data' only exists when the
+// checkout was actually read. A missing checkout must read as unknown, never
+// throw (regression: /snapshot returned 500 with "Cannot read properties of
+// null (reading 'branch')" whenever the repo path did not exist).
 export function gitState(gitData) {
-  if (gitData && gitData.data && gitData.data.branch) {
+  if (gitData?.data?.branch) {
     return {
       status: 'verified',
       value: `${gitData.data.branch}@${gitData.data.headShort}`,
       at: gitData.collectedAt,
       source: 'git',
-      note: `未提交 ${gitData.data.dirtyCount} 项`,
-    };
+      note: `未提交 ${gitData.data.dirtyCount ?? 0} 项`,
+    }
   }
   return {
     status: 'unknown',
     value: null,
     at: null,
     source: 'git',
-    note: (gitData && gitData.status === 'unavailable') ? 'git 源不可用（unavailable）；不推断源码态' : null,
-  };
+    note: gitData?.status ? `git 源不可用（${gitData.status}）；不推断源码态` : 'git 源未采集；不推断源码态',
+  }
 }
 
 function buildComponentState(component, gitData, inventory, controller, github) {
@@ -1135,21 +1180,70 @@ const FLOW_STEPS = [
 export async function collectAll({ config = DEFAULT_CONFIG, ctx = null, now = Date.now() } = {}) {
   const started = Date.now()
   const [inventory, controller, budget, git, github, plugins, permissions, skills, agents, health] = await Promise.all([
-    collectInventory().catch((error) => source('inventory', '固定巡检快照', { status: 'unavailable', error: error.message, summary: '采集异常' })),
-    collectController().catch((error) => source('controller', '控制层检查', { status: 'unavailable', error: error.message, summary: '采集异常' })),
-    collectBudget().catch((error) => source('budget', '预算租约', { status: 'unavailable', error: error.message, summary: '采集异常' })),
-    collectGit(config.repoPath).catch((error) => source('git', '运维仓库源码', { status: 'unavailable', error: error.message, summary: '采集异常' })),
-    collectGitHub(config.repoSlug).catch((error) => source('github', 'GitHub Issue/PR', { status: 'unavailable', error: error.message, summary: '采集异常' })),
-    collectPlugins(ctx).catch((error) => source('plugins', 'DSH 插件', { status: 'unavailable', error: error.message, summary: '采集异常' })),
-    collectPermissions(config.repoPath).catch((error) => source('permissions', '权限边界（OPS-ACCOUNT）', { status: 'unavailable', error: error.message, summary: '采集异常' })),
-    collectSkills().catch((error) => source('skills', '技能场景', { status: 'unavailable', error: error.message, summary: '采集异常' })),
-    collectAgents(ctx).catch((error) => source('agents', 'Agent 运行时', { status: 'unavailable', error: error.message, summary: '采集异常' })),
-    collectHealth().catch((error) => source('health', 'DSH Web 与插件自身', { status: 'unavailable', error: error.message, summary: '采集异常' })),
+    collectInventory(config).catch((error) => source('inventory', '固定巡检快照', { status: 'unavailable', error: error.message, summary: '采集异常' })),
+    collectController(config).catch((error) => source('controller', '控制层检查', { status: 'unavailable', error: error.message, summary: '采集异常' })),
+    collectBudget(config).catch((error) => source('budget', '预算租约', { status: 'unavailable', error: error.message, summary: '采集异常' })),
+    collectGit(resolveEnvironment(config).repoPath).catch((error) => source('git', '运维仓库源码', { status: 'unavailable', error: error.message, summary: '采集异常' })),
+    collectGitHub(config.repoSlug, { deferPrDetails: config.deferPrDetails !== false }).catch((error) => source('github', 'GitHub Issue/PR', { status: 'unavailable', error: error.message, summary: '采集异常' })),
+    collectPlugins(ctx, config).catch((error) => source('plugins', 'DSH 插件', { status: 'unavailable', error: error.message, summary: '采集异常' })),
+    collectPermissions(resolveEnvironment(config).repoPath).catch((error) => source('permissions', '权限边界（OPS-ACCOUNT）', { status: 'unavailable', error: error.message, summary: '采集异常' })),
+    collectSkills(config).catch((error) => source('skills', '技能场景', { status: 'unavailable', error: error.message, summary: '采集异常' })),
+    collectAgents(ctx, config).catch((error) => source('agents', 'Agent 运行时', { status: 'unavailable', error: error.message, summary: '采集异常' })),
+    collectHealth(config).catch((error) => source('health', 'DSH Web 与插件自身', { status: 'unavailable', error: error.message, summary: '采集异常' })),
   ])
   const sources = [inventory, controller, budget, git, github, plugins, permissions, skills, agents, health]
   const envelope = buildEnvelope({ config, ctx, sources, now })
   envelope.durationMs = Date.now() - started
   return redact(envelope)
+}
+
+export async function fetchPrDetail(number, { repoSlug, timeoutMs = 20_000 } = {}) {
+  const { parsed, result } = await ghJsonRetry(['pr', 'view', String(number), '-R', repoSlug, '--json', 'files,commits,headRefOid,mergeCommit,mergedAt,state,title,url,body'], timeoutMs, 2)
+  return { number, parsed, stderr: result?.stderr ?? '', exitCode: result?.code ?? null }
+}
+
+// Merge one on-demand PR detail into an already-built envelope: the PR gains
+// its file list/components, and every issue linked to it gets its component
+// attribution recomputed with the same ranking the eager path uses.
+export function enrichEnvelopeWithPrDetail(envelope, detail) {
+  if (!envelope || !detail || !Number.isSafeInteger(detail.number)) return null
+  const prs = envelope.prs ?? []
+  const target = prs.find((pr) => pr.number === detail.number)
+  if (!target) return null
+  const files = (detail.files ?? []).map((file) => file.path).filter(Boolean)
+  const counts = new Map()
+  for (const path of files) {
+    const id = componentForPath(path)
+    counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  const fileComponents = [...counts.entries()].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count)
+  const mergedPr = {
+    ...target,
+    detailStatus: 'ok',
+    detailError: null,
+    files,
+    fileComponents,
+    components: fileComponents.map((row) => row.id),
+    headRefOid: detail.headRefOid ?? target.headRefOid,
+    mergeCommit: detail.mergeCommit?.oid ?? target.mergeCommit,
+    state: String(detail.state ?? target.state).toLowerCase(),
+    testClaims: extractTestClaims(detail.body ?? target.body),
+  }
+  const nextPrs = prs.map((pr) => (pr.number === target.number ? mergedPr : pr))
+  const affected = new Set((envelope.issues ?? []).filter((issue) => (issue.linkedPrs ?? []).includes(target.number)).map((issue) => issue.number))
+  const nextIssues = (envelope.issues ?? []).map((issue) => {
+    if (!affected.has(issue.number)) return issue
+    const linked = nextPrs.filter((pr) => (issue.linkedPrs ?? []).includes(pr.number))
+    const issueCounts = new Map()
+    for (const pr of linked) for (const row of pr.fileComponents ?? []) issueCounts.set(row.id, (issueCounts.get(row.id) ?? 0) + row.count)
+    const componentDetails = rankComponentDetails(issueCounts)
+    return { ...issue, components: componentDetails.map((row) => row.id), componentDetails }
+  })
+  return {
+    pr: mergedPr,
+    issues: nextIssues.filter((issue) => affected.has(issue.number)),
+    envelope: { ...envelope, prs: nextPrs, issues: nextIssues },
+  }
 }
 
 export { parseMarkdownSections, parseSkill, TTL }

@@ -133,6 +133,89 @@ test('edge lines differ by style and carry direction markers', () => {
   assert.match(source, /markerEnd:/, 'edge paths expose direction via markerEnd')
 })
 
+// ---- scope ledger and permission page -------------------------------------
+
+test('scope ledger and permission page are present', () => {
+  for (const text of ['范围台账', '现在最该看', '数据面覆盖', '权限边界是文档规则快照', '墙内的门', '入口 ≠ 闸门', '文档引用', '能做什么', '不能做什么']) {
+    assert.ok(source.includes(text), `missing scope/permission text: ${text}`)
+  }
+  assert.ok(source.includes('PERMISSIONS_ROLE'), 'permission page is mounted in the rail')
+  for (const selector of ['.oal-scope-head', '.oal-scope-cards', '.oal-priorities', '.oal-door-grid', '.oal-outside-grid', '.oal-meter']) {
+    assert.ok(styles().includes(selector), `missing stylesheet block ${selector}`)
+  }
+  assert.match(source, /buildScope/, 'scope ledger is computed, not hard-coded')
+  assert.match(source, /analyzeFaults/, 'cross-layer faults are computed')
+  assert.match(source, /priorityItems/, 'priority ordering is a pure function')
+})
+
+// ---- edge legibility and click feedback -----------------------------------
+
+test('connections are labelled, clickable and selected visibly', () => {
+  for (const text of ['显示连线标签', '隐藏连线标签', '点击查看连接', '连接清单', '连接 · ', '不推断不存在的依赖']) {
+    assert.ok(source.includes(text), `missing connection text: ${text}`)
+  }
+  for (const selector of ['.oal-edge-hit', '.oal-edge-selected', '.oal-edge-related', '.oal-edge-label', '.oal-node-selected', '.oal-node-related', '.oal-edge-textbutton']) {
+    assert.ok(styles().includes(selector), `missing connection stylesheet block ${selector}`)
+  }
+  assert.match(source, /edgeSelectionOf/, 'edge clicks resolve to a typed selection')
+  assert.match(source, /oal-edge-hit/, 'edges expose a wider invisible hit target')
+})
+
+test('keyboard navigation covers entities and connections', () => {
+  for (const text of ['方向键在实体与连线之间移动', '键盘焦点：', '回车打开详情']) {
+    assert.ok(source.includes(text), `missing keyboard text: ${text}`)
+  }
+  for (const selector of ['.oal-node-keyfocus', '.oal-edge-keyfocus', '.oal-stack:focus-visible', '.oal-stack-keyhint']) {
+    assert.ok(styles().includes(selector), `missing keyboard stylesheet block ${selector}`)
+  }
+  assert.match(source, /stackKeyTarget/, 'stack keyboard movement is a pure function')
+  assert.match(source, /layoutEdgeLabels/, 'edge labels have deterministic collision handling')
+})
+
+test('every selected/active state changes its background, not just the border', () => {
+  const blocks = [
+    '.oal-rail-item.oal-active',
+    '.oal-node-selected',
+    '.oal-btn[aria-pressed="true"]',
+    '.oal-hyp-chip[aria-pressed="true"]',
+    '.oal-edge-textrow-selected',
+    '.oal-selected-flag',
+  ]
+  for (const heading of blocks) {
+    const block = cssBlock(heading)
+    assert.match(block, /background:\s*color-mix|background:\s*var\(/, `${heading} must fill a background, not only a border`)
+  }
+  assert.match(source, /已选中/, 'selected node carries an explicit "已选中" flag')
+  assert.match(cssBlock('.oal-node-selected'), /border:\s*2px/, 'selected node also thickens its border')
+})
+
+// ---- hypothesis view -------------------------------------------------------
+
+test('hypothesis view is explicitly non-fact', () => {
+  for (const text of ['推演', '假设推演 · 非事实', '生成推演', '不写盘', '假设在五层本体中的位置', '在抽屉里看']) {
+    assert.ok(source.includes(text), `missing hypothesis text: ${text}`)
+  }
+  for (const selector of ['.oal-hyp-grid', '.oal-hyp-card', '.oal-node-hypothesis', '.oal-edge-line-hypothesis', '.oal-hyp-items']) {
+    assert.ok(styles().includes(selector), `missing hypothesis stylesheet block ${selector}`)
+  }
+  assert.match(source, /computeImpact/, 'impact is computed by a pure function')
+  assert.match(source, /buildHypothesisModel/, 'hypothetical nodes are built, not written into facts')
+  assert.match(source, /'假设 · 非事实'/, 'hypothesis badge is explicit')
+})
+
+// ---- cross-layer fault view ----------------------------------------------
+
+test('fault-only mode is present and labelled as an inference', () => {
+  for (const text of ['只看跨层', '显示全部', '跨层连线（', '结构判读：跨层连线', '跨层不等于错误', '不是坏味道评分']) {
+    assert.ok(source.includes(text), `missing fault-view text: ${text}`)
+  }
+  for (const selector of ['.oal-edge-fault', '.oal-edge-dim', '.oal-edge-fault-label', '.oal-node-dim', '.oal-faults']) {
+    assert.ok(styles().includes(selector), `missing fault stylesheet block ${selector}`)
+  }
+  assert.match(source, /faultOnly \? \'显示全部\' : \'只看跨层\'/, 'the layer stack exposes a toggle')
+  assert.match(source, /dimIds: faultOnly/, 'non-fault nodes are dimmed in fault-only mode')
+})
+
 // ---- evidence labels -------------------------------------------------------
 
 test('evidence labels are explicit and map kinds to wording + hints', () => {
@@ -141,7 +224,7 @@ test('evidence labels are explicit and map kinds to wording + hints', () => {
     verified: '已验证', inferred: '推断', unknown: '未知', stale: '过期', missing: '缺失', doc: '文档',
   })
   assert.deepEqual({ ...EDGE_KIND_TEXT }, {
-    verified: '已验证连接', inferred: '推断连接', stale: '过期证据连接',
+    verified: '已验证连接', inferred: '推断连接', stale: '过期证据连接', hypothesis: '假设连接（非事实）',
   })
   assert.ok(EVIDENCE_HINT && typeof EVIDENCE_HINT === 'object', 'each evidence kind carries a hint')
   for (const kind of Object.keys(EVIDENCE_LABEL)) {

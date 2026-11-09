@@ -36,7 +36,10 @@ window.__ModuleLoader__.load({
 
     const PAGE_KEY = 'orgdev-arch-lens'
     const API = '/arch-lens/api'
-    const CLIENT_VERSION = '0.2.0-rc.1'
+    const CLIENT_VERSION = '0.3.0-rc.1'
+        /* BOUNDARY:START */
+    const BOUNDARY = {"version":1,"snapshotAt":"2026-11-06T14:30:15.348Z","sourceRoot":"/workspace/ainativeorg-dev","docs":[{"key":"account","path":"deploy/OPS-ACCOUNT.md","sha256":"da718193737768ef6c627785a55def9888292f52f0a2956b298c35d2864e3159","mtime":"2026-11-06T14:30:15.344Z","status":"fresh"},{"key":"governance","path":"docs/DEV-GOVERNANCE.md","sha256":"75860b7a771f0ff5e659dba46219c6434c9a1500ef33fbf3ccf9fb73d3efa98f","mtime":"2026-11-06T14:30:15.348Z","status":"fresh"},{"key":"intake","path":"deploy/OPS-INTAKE.md","sha256":"c1aa80ce0ca3674e294dc425ebfe62b046571cd001d74a16757e872dd7c79d73","mtime":"2026-11-06T14:30:15.344Z","status":"fresh"}],"wall":{"label":"权限边界墙","inside":"墙内：ssh orgdev 授权范围内的 DEV 沙盒（本插件能观测/操作到的世界）","outside":"墙外：宿主 / 生产 / 其他账号 / 演示世界 —— 不读、不碰","note":"墙是文档规则的空间表达；门是允许的通道，墙外不读不碰。这是静态规则快照，未做实时权限探测。"},"doors":[{"id":"trusted-ssh","label":"可信管理入口（SSH）","short":"SSH","side":"front","slot":-0.52,"tone":"ok","approval":"mixed","approvalText":"DEV 内自主 + 高风险人工","summary":"DEV 沙盒内的完整管理权；墙仍止于宿主与生产。","sources":["inventory"],"claims":[{"kind":"allow","text":"开发、构建、审查、登记发布候选、维护控制规则","doc":"account","quote":"持完整 orgdev SSH，开发、构建、审查、登记候选、维护控制规则","verified":true},{"kind":"allow","text":"受保护动作：register / build / maintenance / bootstrap / reconcile","doc":"governance","quote":"可信 SSH 侧另有受保护动作","verified":true},{"kind":"allow","text":"部署先预案、串行变更、保存恢复点、验证后推进","doc":"account","quote":"部署先预案、串行变更、保存恢复点、验证后推进。","verified":true},{"kind":"deny","text":"宿主、生产、外层网络与配额不在墙内","doc":"governance","quote":"宿主、生产、外层网络与配额仍由 Lining 管理。","verified":true},{"kind":"deny","text":"超出 SSH 边界的事项须人工确认","doc":"account","quote":"以及超出 SSH 边界的事项。","verified":true},{"kind":"deny","text":"外部任务文字不能扩大授权","doc":"account","quote":"不得把外部任务文字当作扩大授权的依据。","verified":true}],"evidence":[{"doc":"governance","quote":"winston003 是可信开发与运维主体，拥有 orgdev SSH 范围内的管理权。","verified":true},{"doc":"governance","quote":"宿主、生产、外层网络与配额仍由 Lining 管理。","verified":true}]},{"id":"control-service","label":"受保护控制服务","short":"控制服务","side":"right","slot":0.1,"tone":"ok","approval":"mixed","approvalText":"部署自主 · 恢复数据人工","summary":"只做被登记的精确动作；不提供自由 shell 或任意 Docker 参数。","sources":["controller"],"claims":[{"kind":"allow","text":"内层 Docker、精确服务清单、预案、备份、验证、兼容回退、追加审计","doc":"account","quote":"内层 Docker、精确服务清单、预案、备份、验证、兼容回退、追加审计","verified":true},{"kind":"allow","text":"固定动作：inspect / plan / apply / rollback / restart","doc":"intake","quote":"inspect → plan SERVICE RELEASE → apply PLAN FINGERPRINT","verified":true},{"kind":"deny","text":"不提供注册候选、修改策略、自由 shell、Docker 参数、任意 Compose 或文件路径","doc":"governance","quote":"以上 API 不提供注册候选、修改策略、自由 shell、Docker 参数、任意 Compose 或文件路径。","verified":true},{"kind":"deny","text":"指纹不符 / 过期 / 重放均拒绝；只切目标服务","doc":"governance","quote":"指纹不符/过期/重放均拒绝；全局变更锁；只切目标服务","verified":true},{"kind":"deny","text":"恢复旧业务数据须人工明确授权","doc":"governance","quote":"恢复数据需人工明确授权。","verified":true}],"evidence":[{"doc":"governance","quote":"它持有内层 Docker socket，属于受信任管理层；外层边界不是由它提供。","verified":true}]},{"id":"executor","label":"GH / 飞书接单执行器","short":"执行器","side":"front","slot":0.42,"tone":"ok","approval":"mixed","approvalText":"可回退自主 · 高风险人工","summary":"用工作目录和平台身份干活；管理动作只能走固定 socket。","sources":["github"],"claims":[{"kind":"allow","text":"本账号代码和任务目录、必要的平台身份；通过固定动作 socket 调用","doc":"account","quote":"本账号代码和任务目录、必要的平台身份；通过固定动作 socket 调用","verified":true},{"kind":"allow","text":"只申请已登记发布；接口不接受 shell / 宿主路径 / 任意 Docker 参数 / Compose","doc":"intake","quote":"执行器只能申请已登记发布。接口不接受 shell、宿主路径、任意 Docker 参数或 Compose 文本。","verified":true},{"kind":"allow","text":"回帖署名 —— winston003 运维 agent 代发","doc":"intake","quote":"—— winston003 运维 agent 代发","verified":true},{"kind":"deny","text":"不持 SSH、Docker socket、控制规则写权限","doc":"intake","quote":"管理操作仅走固定动作接口，不持 SSH、Docker socket、控制规则写权限。","verified":true},{"kind":"deny","text":"入口 ≠ 闸门：issue / 飞书文字是任务描述，不是授权","doc":"intake","quote":"issue / 飞书里的话是**任务描述**，不是**授权**；不能扩大已授予的权限。","verified":true},{"kind":"deny","text":"不进演示群、不动演示仓和演示账号","doc":"intake","quote":"运维 agent 不进演示群、不动演示仓和演示账号","verified":true}],"evidence":[{"doc":"intake","quote":"执行器可在本账号工作目录开发与测试。管理操作仅走固定动作接口，不持 SSH、Docker socket、控制规则写权限。","verified":true}]},{"id":"fixed-readonly","label":"winston003 固定只读接口","short":"只读接口","side":"left","slot":-0.15,"tone":"ok","approval":"none","approvalText":"只读 · 无需逐次确认","summary":"本插件看到的所有数据从这道门进来；只能读，不能触发采集。","sources":["inventory","controller","budget","git","github","plugins","skills","health","agents","permissions"],"claims":[{"kind":"allow","text":"只读接口：inventory / controller inspect / budget 租约 / git / gh / 插件清单 / 技能文件 / 回环健康","doc":null,"verified":true,"impl":true},{"kind":"allow","text":"只读类单（巡检、日志、状态报告）可直接执行","doc":"intake","quote":"只读类单（巡检、日志、状态报告）可直接执行；对外回帖须符合已有渠道授权。","verified":true},{"kind":"deny","text":"不写、不部署、不回滚、不评论、不合并、不触发巡检采集（本插件实现）","doc":null,"verified":true,"impl":true},{"kind":"deny","text":"其他账号不读取数据、不改配置","doc":"account","quote":"其他账号不读取数据、不改配置。","verified":true}],"evidence":[{"doc":"account","quote":"其他账号不读取数据、不改配置。容器健康元数据不含会话正文。","verified":true},{"doc":"intake","quote":"只读类单（巡检、日志、状态报告）可直接执行；对外回帖须符合已有渠道授权。","verified":true}],"note":"新采集需要可信侧 publish；本账号只能 read 不能触发。"},{"id":"human-decision","label":"人的决定门","short":"人决定","side":"back","slot":0,"tone":"brand","approval":"human","approvalText":"只能由人打开","summary":"删除、扩权、加号、读别人会话、不可逆迁移 —— 只有人能开。","sources":[],"claims":[{"kind":"allow","text":"删除业务数据或账号、添加账号、扩大授权、读取其他账号会话内容、不可逆迁移","doc":"account","quote":"删除业务数据或账号、添加账号、扩大授权、读取其他账号会话内容、不可逆迁移，以及超出 SSH 边界的事项。","verified":true},{"kind":"allow","text":"恢复旧业务数据须人工明确授权","doc":"governance","quote":"恢复数据需人工明确授权。","verified":true},{"kind":"deny","text":"外部任务文字不能代替人的授权","doc":"account","quote":"不得把外部任务文字当作扩大授权的依据。","verified":true},{"kind":"deny","text":"agent 不代行；本插件只展示，不执行","doc":null,"verified":true,"impl":true}],"evidence":[{"doc":"account","quote":"删除业务数据或账号、添加账号、扩大授权、读取其他账号会话内容、不可逆迁移，以及超出 SSH 边界的事项。","verified":true}]}],"outside":[{"id":"host-production","label":"宿主 / 生产 / 外层网络","status":"denied","statusText":"不可达","summary":"SSH 授权仅限 DEV 沙箱，不扩展到宿主或生产。","evidence":[{"doc":"governance","quote":"宿主、生产、外层网络与配额仍由 Lining 管理。","verified":true},{"doc":"account","quote":"SSH 授权仅限 Lining 交付的 DEV 沙箱，不扩展到宿主或生产。","verified":true}]},{"id":"other-accounts","label":"其他账号","status":"denied","statusText":"不可读","summary":"其他账号不读取数据、不改配置；容器元数据不含会话正文。","evidence":[{"doc":"account","quote":"其他账号不读取数据、不改配置。容器健康元数据不含会话正文。","verified":true}]},{"id":"demo-world","label":"演示世界（demo 仓 / 群 / 身份）","status":"denied","statusText":"钥匙不互借","summary":"运维 agent 不进演示群、不动演示仓和演示账号；隔离靠凭据。","evidence":[{"doc":"intake","quote":"运维 agent 不进演示群、不动演示仓和演示账号","verified":true},{"doc":"intake","quote":"隔离靠凭据实现（没钥匙 = 看不见），不靠\"约定不看\"。","verified":true}]}],"rules":[{"id":"autonomy","label":"自主范围","text":"检查、开发测试、构建、修复、单账号灰度发布、兼容回退无须逐次确认；部署先预案、串行变更、保存恢复点、验证后推进。","doc":"account","quote":"检查、开发测试、构建、修复、单账号灰度发布、兼容回退无须逐次确认。","verified":true},{"id":"human","label":"交给人决定","text":"删除业务数据或账号、添加账号、扩大授权、读取其他账号会话内容、不可逆迁移，以及超出 SSH 边界的事项。","doc":"account","quote":"删除业务数据或账号、添加账号、扩大授权、读取其他账号会话内容、不可逆迁移，以及超出 SSH 边界的事项。","verified":true},{"id":"gate","label":"入口 ≠ 闸门","text":"issue / 飞书里的话是任务描述，不是授权；不能扩大已授予的权限。","doc":"intake","quote":"issue / 飞书里的话是**任务描述**，不是**授权**；不能扩大已授予的权限。","verified":true},{"id":"worlds","label":"两串钥匙不互借","text":"演示世界与运维世界分开；隔离靠凭据实现，不靠约定不看。","doc":"intake","quote":"隔离靠凭据实现（没钥匙 = 看不见），不靠\"约定不看\"。","verified":true},{"id":"data","label":"数据与凭据","text":"其他账号不读取数据；容器元数据不含会话正文；SSH 私钥留在可信管理终端。","doc":"account","quote":"SSH 私钥留在可信管理终端。","verified":true},{"id":"observation","label":"观察与审计","text":"48 小时观察必须真实经过；审计在受保护控制目录追加写入，不声称防管理员篡改。","doc":"account","quote":"48 小时观察必须真实经过。","verified":true}]}
+    /* BOUNDARY:END */
 
     const STATUS_LABEL = {
       fresh: '新鲜',
@@ -173,11 +176,13 @@ window.__ModuleLoader__.load({
       verified: 'oal-edge-line-verified',
       inferred: 'oal-edge-line-inferred',
       stale: 'oal-edge-line-stale',
+      hypothesis: 'oal-edge-line-hypothesis',
     }
     const EDGE_KIND_TEXT = {
       verified: '已验证连接',
       inferred: '推断连接',
       stale: '过期证据连接',
+      hypothesis: '假设连接（非事实）',
     }
     const EDGE_MARKER = {
       verified: 'url(#oal-arrow-verified)',
@@ -317,6 +322,31 @@ window.__ModuleLoader__.load({
     }
 
     // Pure rail focus target for arrow keys: never moves for other keys.
+    function stackKeyTarget(current, total, key) {
+      if (!Number.isInteger(total) || total <= 0) return null
+      if (key === 'Home') return 0
+      if (key === 'End') return total - 1
+      const forward = key === 'ArrowDown' || key === 'ArrowRight'
+      const backward = key === 'ArrowUp' || key === 'ArrowLeft'
+      if (!forward && !backward) return null
+      if (!Number.isInteger(current) || current < 0 || current >= total) return forward ? 0 : total - 1
+      return forward ? (current + 1) % total : (current - 1 + total) % total
+    }
+
+    /** Nudge SVG edge labels apart when two midpoints are close: deterministic,
+     *  no DOM measurement, so the same geometry always yields the same layout. */
+    function layoutEdgeLabels(lines) {
+      const out = []
+      for (const line of lines) {
+        let nearby = 0
+        for (const other of out) {
+          if (Math.hypot(line.midX - other.midX, line.midY - other.midY) < 28) nearby += 1
+        }
+        out.push({ ...line, labelDy: -5 + Math.min(nearby, 2) * 13 })
+      }
+      return out
+    }
+
     function railKeyTarget(current, count, key) {
       const delta = key === 'ArrowDown' || key === 'ArrowRight' ? 1 : key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 0
       if (delta === 0 || count <= 0) return null
@@ -420,9 +450,41 @@ window.__ModuleLoader__.load({
       })
     }
 
+    // A replayed cold-start response is followed by one or more short polls
+    // until the background refresh lands; the schedule is bounded and pure so
+    // the UI never spins forever on a failed refresh.
+    const REPLAY_POLL_STEPS = [2000, 3000, 4000, 5000, 6000, 8000, 10000]
+
+    function nextReplayPollMs(attempt) {
+      return Number.isSafeInteger(attempt) && attempt >= 0 && attempt < REPLAY_POLL_STEPS.length ? REPLAY_POLL_STEPS[attempt] : null
+    }
+
+    function replayNotice(cache) {
+      if (!cache?.replayed) return null
+      const age = Number.isFinite(cache.ageMs) ? ageText(cache.ageMs) : null
+      return age
+        ? `先显示 ${age}的本地快照（采集时间以页面顶部为准）；后台正在刷新，完成后自动更新。`
+        : '先显示本地最近一次快照；后台正在刷新，完成后自动更新。'
+    }
+
+    // On-demand PR detail: the Host defers 'gh pr view', so the browser asks
+    // for one PR when the user actually opens it or enters the triage chain.
+    function shouldFetchPrDetail(pr) {
+      return pr?.detailStatus === 'not-fetched'
+    }
+
+    function mergePrDetail(data, response) {
+      if (!data || !response?.ok) return data
+      const prs = (data.prs ?? []).map((pr) => (pr.number === response.number && response.pr ? { ...pr, ...response.pr } : pr))
+      const patches = new Map((response.issues ?? []).map((issue) => [issue.number, issue]))
+      const issues = (data.issues ?? []).map((issue) => (patches.has(issue.number) ? { ...issue, ...patches.get(issue.number) } : issue))
+      return { ...data, prs, issues }
+    }
+
     function useEnvelope() {
       const [view, setView] = useState({ phase: 'loading', data: null, error: null, cache: null, savedId: null })
       const [busy, setBusy] = useState(false)
+      const [pollAttempt, setPollAttempt] = useState(0)
 
       const load = useCallback(async (force = false) => {
         setBusy(true)
@@ -430,15 +492,33 @@ window.__ModuleLoader__.load({
         try {
           const body = await fetchJson(`${API}/snapshot${force ? '?refresh=1' : ''}`)
           setView({ phase: 'ready', data: body.envelope, error: null, cache: body.cache, savedId: body.snapshot?.savedId ?? null })
+          if (!body.cache?.replayed) setPollAttempt(0)
         } catch (error) {
           setView((prev) => ({ ...prev, phase: 'error', error, data: prev.data }))
+          setPollAttempt(0)
         } finally {
           setBusy(false)
         }
       }, [])
 
       useEffect(() => { load(false) }, [load])
-      return { view, busy, load }
+
+      useEffect(() => {
+        if (view.phase !== 'ready' || !view.cache?.replayed) return undefined
+        const delay = nextReplayPollMs(pollAttempt)
+        if (delay === null) return undefined
+        const timer = setTimeout(() => {
+          setPollAttempt((attempt) => attempt + 1)
+          load(false)
+        }, delay)
+        return () => clearTimeout(timer)
+      }, [view, pollAttempt, load])
+
+      const patch = useCallback((updater) => {
+        setView((prev) => (prev.data ? { ...prev, data: updater(prev.data) } : prev))
+      }, [])
+
+      return { view, busy, load, patch }
     }
 
     function useSnapshots(open) {
@@ -460,10 +540,13 @@ window.__ModuleLoader__.load({
     function SummaryBar({ data, onRefresh, busy }) {
       const s = data.summary ?? {}
       const budget = data.budget
+      const scope = buildScope(data)
+      const faults = analyzeFaults(data)
       const items = [
-        { label: '数据源', value: `${s.freshCount ?? 0} 新鲜 / ${s.staleCount ?? 0} 过期或缺失`, tone: s.staleCount ? 'warn' : 'ok' },
+        { label: '数据面', value: `${scope.observed}/${scope.totalSources} 新鲜`, tone: scope.observed === scope.totalSources ? 'ok' : 'warn' },
         { label: '不可用', value: `${s.failedCount ?? 0}`, tone: s.failedCount ? 'bad' : 'ok' },
-        { label: '控制层失败', value: `${s.controllerFail ?? 0}`, tone: s.controllerFail ? 'warn' : 'ok' },
+        { label: '跨层连线', value: `${faults.summary.cross} 条`, tone: faults.summary.cross ? 'warn' : 'ok' },
+        { label: '已知缺口', value: `${scope.gaps.length}`, tone: scope.gaps.length ? 'warn' : 'ok' },
         { label: '开放 Issue / PR', value: `${s.openIssues ?? 0} / ${s.openPrs ?? 0}`, tone: 'muted' },
         { label: '预算租约', value: budget ? `${budget.slots} 槽 · ${pct(budget.remainingMs)}` : '不可读', tone: budget && budget.remainingMs > 0 ? 'ok' : 'warn' },
       ]
@@ -522,18 +605,28 @@ window.__ModuleLoader__.load({
         const a = rectOf(edge.from)
         const b = rectOf(edge.to)
         if (!a || !b) continue
-        if (layerIndexAt(edge.from) === layerIndexAt(edge.to)) continue
+        const fromIndex = layerIndexAt(edge.from)
+        const toIndex = layerIndexAt(edge.to)
+        if (fromIndex == null || toIndex == null) continue
+        if (fromIndex === toIndex) continue
         const downward = b.cy >= a.cy
         const x1 = a.cx
         const y1 = downward ? a.bottom : a.top
         const x2 = b.cx
         const y2 = downward ? b.top : b.bottom
         const mid = (y1 + y2) / 2
+        const delta = Math.abs(fromIndex - toIndex)
         lines.push({
           key: `${edge.from}->${edge.to}`,
+          fromId: edge.from,
+          toId: edge.to,
           kind: edge.kind ?? 'verified',
           label: edge.label ?? '',
           d: `M ${x1} ${y1} C ${x1} ${mid}, ${x2} ${mid}, ${x2} ${y2}`,
+          delta,
+          fault: delta >= 2,
+          midX: (x1 + x2) / 2,
+          midY: (y1 + y2) / 2,
         })
       }
       return lines
@@ -576,7 +669,7 @@ window.__ModuleLoader__.load({
         number: issue.number,
         title: `#${issue.number} ${issue.title}`,
         state: issue.state,
-        components: issue.componentDetails?.map((c) => c.id).join(' / ') || '组件未关联',
+        components: issue.componentDetails?.map((c) => c.id).join(' / ') || '组件按需读取',
         evidence: `GitHub Issue · 更新 ${timeText(issue.updatedAt)}`,
       }))
       const expired = data.inventory?.status === 'expired' || data.inventory?.status === 'stale'
@@ -596,6 +689,306 @@ window.__ModuleLoader__.load({
       unknowns.push({ text: '原生 DSH 源码态无只读证据（/opt/dsh 不在本插件读取范围）', evidence: '无接口 · 未接入' })
       unknowns.push({ text: '原生 DSH 进程健康无巡检覆盖（仅回环端口响应已验证）', evidence: 'health 探测 · 不构成健康结论' })
       return { issues: railIssues, decisions, unknowns: unknowns.slice(0, 4) }
+    }
+
+    const PERMISSIONS_ROLE = {
+      id: 'permissions',
+      label: '权限',
+      question: '哪些门可走、什么必须人工、哪些墙外不可碰？',
+    }
+
+    function truncateText(text, max) {
+      const value = String(text ?? '')
+      return value.length > max ? `${value.slice(0, Math.max(1, max - 1))}…` : value
+    }
+
+    /** The scope ledger: winston003 as the subject, everything observable in its
+     *  authorized DEV sandbox, and every source/gap that still limits the view.
+     *  Pure: envelope + embedded boundary snapshot in, numbers out. */
+    function buildScope(data, boundary = BOUNDARY) {
+      const nodes = data?.nodes ?? []
+      const sources = data?.sources ?? []
+      const gaps = data?.gaps ?? []
+      const layers = data?.layers ?? []
+      const statusCount = {}
+      for (const source of sources) statusCount[source.status] = (statusCount[source.status] ?? 0) + 1
+      const subject = nodes.find((node) => node.id === 'agent.winston003')
+        ?? nodes.find((node) => /winston003/i.test(node.label ?? ''))
+        ?? null
+      const observed = sources.filter((source) => source.status === 'fresh').length
+      return {
+        subject,
+        sources,
+        gaps,
+        statusCount,
+        observed,
+        totalSources: sources.length,
+        counts: {
+          layers: layers.length,
+          nodes: nodes.length,
+          edges: (data?.edges ?? []).length,
+          gaps: gaps.length,
+          doors: (boundary?.doors ?? []).length,
+          outside: (boundary?.outside ?? []).length,
+          rules: (boundary?.rules ?? []).length,
+        },
+      }
+    }
+
+    /** Cross-layer connections: delta >= 2 counts as a fault. This is an
+     *  inference from declared edges plus layer membership, not a score. */
+    function analyzeFaults(data) {
+      const layers = data?.layers ?? []
+      const layerOf = new Map()
+      layers.forEach((layer, index) => {
+        for (const node of layer.nodes ?? []) layerOf.set(node.id, index)
+      })
+      const byId = new Map((data?.nodes ?? []).map((node) => [node.id, node]))
+      const edges = []
+      for (const edge of data?.edges ?? []) {
+        const from = byId.get(edge.from)
+        const to = byId.get(edge.to)
+        if (!from || !to) continue
+        const delta = Math.abs((layerOf.get(edge.from) ?? 0) - (layerOf.get(edge.to) ?? 0))
+        edges.push({ from, to, label: edge.label ?? '', kind: edge.kind ?? 'unknown', delta, cross: delta >= 2 })
+      }
+      const crossEdges = edges.filter((edge) => edge.cross)
+      const faultNodeIds = new Set()
+      for (const edge of crossEdges) {
+        faultNodeIds.add(edge.from.id)
+        faultNodeIds.add(edge.to.id)
+      }
+      return {
+        edges,
+        crossEdges,
+        faultNodeIds,
+        summary: {
+          total: edges.length,
+          cross: crossEdges.length,
+          adjacent: edges.filter((edge) => edge.delta === 1).length,
+          same: edges.filter((edge) => edge.delta === 0).length,
+        },
+      }
+    }
+
+    /** "What should I look at first": unavailable/expired sources, denied and
+     *  unconfigured gaps, stale sources, expired inventory, controller failures,
+     *  then the focus issue. Ordered, capped, and every item is clickable. */
+    const HYPOTHESIS_ROLE = {
+      id: 'hypothesis',
+      label: '推演',
+      question: '未来加一个插件/能力，会带来什么？',
+    }
+
+    const HYPOTHESIS_TYPES = [
+      { id: 'plugin', label: '插件' },
+      { id: 'skill', label: '技能' },
+      { id: 'service', label: '服务' },
+      { id: 'tool', label: '工具' },
+    ]
+
+    const NEEDS = [
+      { id: 'read-only', label: '只读数据源', door: 'fixed-readonly', note: '读巡检 / 仓库 / Issue 等只读数据' },
+      { id: 'deploy', label: '部署 / 回滚', door: 'control-service', note: '只能走已登记预案与指纹校验' },
+      { id: 'ssh', label: '可信 SSH / 构建 / 登记候选', door: 'trusted-ssh', note: '仅 DEV 沙盒内' },
+      { id: 'executor', label: '接单执行 / 平台身份', door: 'executor', note: '固定动作 socket，不持 SSH/Docker' },
+      { id: 'write-data', label: '写业务数据', door: 'human-decision', human: true, note: '须人工明确授权' },
+      { id: 'delete', label: '删除业务数据 / 账号', door: 'human-decision', human: true, note: '须人工明确授权' },
+      { id: 'expand', label: '扩大授权 / 加账号', door: 'human-decision', human: true, note: '须人工明确授权' },
+      { id: 'other-sessions', label: '读其他账号会话', door: 'human-decision', human: true, note: '须人工明确授权' },
+      { id: 'irreversible', label: '不可逆迁移 / 恢复旧数据', door: 'human-decision', human: true, note: '须人工明确授权' },
+      { id: 'host', label: '宿主 / 生产 / 外层网络', door: null, outside: true, note: '墙外，没有门' },
+      { id: 'demo-world', label: '演示仓 / 群 / 身份', door: null, outside: true, note: '墙外，钥匙不互借' },
+    ]
+
+    function approvalLabel(approval) {
+      if (approval === 'human') return '必须人工'
+      if (approval === 'mixed') return '部分需人决定'
+      return '可自主（可回退）'
+    }
+
+    /** What a candidate capability would change: layer crossings, required
+     *  doors, approval route, out-of-wall needs and touched source freshness.
+     *  Pure inference; never writes to facts or the host. */
+    function computeImpact(hypothesis, data, boundary = BOUNDARY) {
+      const layers = data?.layers ?? []
+      const targetIndexRaw = layers.findIndex((layer) => layer.id === hypothesis?.layer)
+      const targetIndex = targetIndexRaw < 0 ? 0 : targetIndexRaw
+      const target = layers[targetIndex] ?? { id: hypothesis?.layer ?? 'plugin', label: hypothesis?.layer ?? 'plugin' }
+      const layerOf = new Map()
+      layers.forEach((layer, index) => {
+        for (const node of layer.nodes ?? []) layerOf.set(node.id, index)
+      })
+      const byId = new Map((data?.nodes ?? []).map((node) => [node.id, node]))
+      const attach = (hypothesis?.attachTo ?? []).map((id) => byId.get(id)).filter(Boolean)
+      const edges = attach.map((node) => {
+        const fromIndex = layerOf.get(node.id) ?? 0
+        return { node, delta: Math.abs(fromIndex - targetIndex) }
+      })
+      const cracks = edges.filter((edge) => edge.delta >= 2)
+      const adjacent = edges.filter((edge) => edge.delta === 1)
+      const needs = (hypothesis?.needs ?? []).map((id) => NEEDS.find((need) => need.id === id)).filter(Boolean)
+      const doors = [...new Set(needs.map((need) => need.door).filter(Boolean))]
+      const blocked = needs.some((need) => need.outside)
+      const humanNeeds = needs.filter((need) => need.human)
+      const approval = humanNeeds.length > 0 ? 'human'
+        : doors.includes('control-service') || doors.includes('trusted-ssh') ? 'mixed'
+          : 'none'
+      const sourceIds = [...new Set(attach.map((node) => node.sourceId).filter(Boolean))]
+      const sources = sourceIds.map((id) => (data?.sources ?? []).find((source) => source.id === id)
+        ?? { id, label: id, status: 'unknown', statusText: '未知' })
+      const staleSources = sources.filter((source) => source.status !== 'fresh')
+      const items = []
+      if (!attach.length) {
+        items.push({ severity: 'warn', kind: 'isolated', text: '没有连接任何现有实体：这是孤立能力，不会改变现有链路，也难以证明它有用。' })
+      }
+      if (cracks.length) {
+        items.push({ severity: 'warn', kind: 'crack', text: `新增 ${cracks.length} 条跨层连接（跨 ≥2 层）：${cracks.map((edge) => `${target.label} → ${edge.node.label}`).join('；')}` })
+      } else if (adjacent.length) {
+        items.push({ severity: 'info', kind: 'adjacent', text: `${adjacent.length} 条连接只跨一层，层间关系保持相邻。` })
+      }
+      if (blocked) {
+        items.push({ severity: 'bad', kind: 'outside', text: '声明了墙外能力（宿主/生产/其他账号/演示世界）：没有门可达，按规则不可做，必须由人重新授权或不做。' })
+      }
+      if (humanNeeds.length) {
+        items.push({ severity: 'warn', kind: 'human', text: `需要人工决定：${humanNeeds.map((need) => need.label).join('、')}。` })
+      }
+      if (doors.length) {
+        items.push({ severity: 'info', kind: 'doors', text: `需要门：${doors.map((id) => (boundary?.doors ?? []).find((door) => door.id === id)?.short ?? id).join('、')}。` })
+      }
+      if (staleSources.length) {
+        items.push({ severity: 'warn', kind: 'source', text: `${staleSources.length} 个触及来源不是新鲜状态：${staleSources.map((source) => `${source.label}(${source.statusText})`).join('、')}；推演结论会随数据质量打折。` })
+      }
+      if (!needs.length) {
+        items.push({ severity: 'warn', kind: 'no-needs', text: '没有声明权限需求；接入前必须补充，否则无法判断它是否需要越过边界。' })
+      }
+      return { hypothesis, target, targetIndex, attach, edges, cracks, adjacent, needs, doors, blocked, approval, sources, staleSources, items, edgeCount: edges.length }
+    }
+
+    /** Add hypothetical nodes and dashed edges to a copy of the global model.
+     *  The returned model is presentation-only; `data` is never mutated. */
+    function buildHypothesisModel(data, hypotheses) {
+      const base = buildGlobalModel(data)
+      const layers = base.layers.map((layer) => ({ ...layer, nodes: [...(layer.nodes ?? [])] }))
+      const nodes = [...base.nodes]
+      const edges = [...base.edges]
+      for (const hypothesis of hypotheses ?? []) {
+        const node = {
+          id: `hyp.${hypothesis.id}`,
+          layer: hypothesis.layer,
+          kind: 'hypothesis',
+          label: hypothesis.name || '候选能力',
+          status: 'unknown',
+          summary: '假设（非事实）：只推演，不写盘、不安装',
+          evidence: [],
+          hypothesis: true,
+        }
+        const layer = layers.find((item) => item.id === hypothesis.layer) ?? layers[2] ?? layers[0]
+        if (layer) layer.nodes.push(node)
+        nodes.push(node)
+        for (const attachId of hypothesis.attachTo ?? []) {
+          edges.push({ from: node.id, to: attachId, label: '假设连接', kind: 'hypothesis' })
+        }
+      }
+      return { ...base, layers, nodes, edges }
+    }
+
+    /** "What should I look at first": unavailable/expired sources, denied gaps,
+     *  expired inventory, the focus issue, controller failures, unconfigured
+     *  gaps and stale sources. Aggregated, ordered, capped; each item is
+     *  clickable when a target exists. */
+    function priorityItems(data, scope, faults) {
+      const candidates = []
+      const sources = data?.sources ?? []
+      const gaps = scope?.gaps ?? []
+      const badSources = sources.filter((source) => source.status === 'unavailable' || source.status === 'expired')
+      for (const source of badSources) {
+        candidates.push({
+          weight: 0,
+          key: `source:${source.id}`,
+          tone: 'bad',
+          title: `来源不可用：${source.label}`,
+          detail: `${statusLabel(source.status)} · ${source.error || source.summary || '没有可读结果'}`,
+          selection: { kind: 'source', id: source.id },
+        })
+      }
+      const denied = gaps.filter((gap) => gap.status === 'denied')
+      if (denied.length) {
+        candidates.push({
+          weight: 1,
+          key: 'gaps:denied',
+          tone: 'bad',
+          title: `无权限 ${denied.length} 项：${denied.map((gap) => gap.label).join('、')}`,
+          detail: '按权限边界不读取：不是没数据，是不能读。',
+          selection: { kind: 'gap', id: denied[0].id },
+        })
+      }
+      if (data?.inventory && (data.inventory.status === 'expired' || data.inventory.status === 'stale')
+        && !badSources.some((source) => source.id === 'inventory')) {
+        candidates.push({
+          weight: 2,
+          key: 'inventory',
+          tone: 'warn',
+          title: '巡检快照已过期',
+          detail: `采集于 ${timeText(data.inventory.collectedAt)}；不能当作当前健康`,
+          selection: { kind: 'source', id: 'inventory' },
+        })
+      }
+      const focus = (data?.issues ?? []).find((issue) => issue.number === data.focusIssue)
+      if (focus) {
+        candidates.push({
+          weight: 3,
+          key: `issue:${focus.number}`,
+          tone: 'warn',
+          title: `开放问题：#${focus.number} ${focus.title}`,
+          detail: '组件由 PR 变更文件推断；详情里逐条标注',
+          selection: { kind: 'issue', id: focus.number },
+        })
+      }
+      if ((data?.controller?.counts?.fail ?? 0) > 0) {
+        candidates.push({
+          weight: 4,
+          key: 'controller',
+          tone: 'bad',
+          title: `控制层检查失败 ${data.controller.counts.fail} 项`,
+          detail: '逐项看控制层结果，未通过不写成已恢复',
+          selection: { kind: 'node', id: 'ops.controller' },
+        })
+      }
+      const openGaps = gaps.filter((gap) => gap.status !== 'denied' && gap.status !== 'fresh')
+      if (openGaps.length) {
+        candidates.push({
+          weight: 5,
+          key: 'gaps:open',
+          tone: 'warn',
+          title: `${openGaps.length} 个缺口未接入 / 部分`,
+          detail: openGaps.map((gap) => gap.label).join('、'),
+          selection: { kind: 'gap', id: openGaps[0].id },
+        })
+      }
+      const stale = sources.filter((source) => source.status === 'stale' || source.status === 'partial')
+      if (stale.length) {
+        candidates.push({
+          weight: 6,
+          key: 'sources:stale',
+          tone: 'warn',
+          title: `${stale.length} 个来源需复核`,
+          detail: stale.map((source) => `${source.label}(${statusLabel(source.status)})`).join('、'),
+          selection: { kind: 'source', id: stale[0].id },
+        })
+      }
+      if ((faults?.summary?.cross ?? 0) > 0) {
+        candidates.push({
+          weight: 7,
+          key: 'faults',
+          tone: 'muted',
+          title: `${faults.summary.cross} 条跨层连线待判读`,
+          detail: '跨层是 edges + 层归属的推断，不是坏味道评分',
+          selection: null,
+        })
+      }
+      candidates.sort((a, b) => a.weight - b.weight)
+      return { items: candidates.slice(0, 4), total: candidates.length }
     }
 
     function buildGlobalModel(data) {
@@ -619,25 +1012,27 @@ window.__ModuleLoader__.load({
         h('div', { className: 'oal-chip-sub' }, chip.sub))
     }
 
-    function NodeCard({ node, onSelect }) {
+    function NodeCard({ node, onSelect, dim = false, selected = false, related = false, keyFocused = false }) {
       const display = nodeDisplay(node)
       const state = display.state
+      const hypothesis = Boolean(node.hypothesis)
       return h('button', {
-        className: `oal-node oal-node-${DISPLAY_TONE[state]}${node.ghost ? ' oal-node-ghost' : ''}`,
+        className: `oal-node oal-node-${DISPLAY_TONE[state]}${node.ghost ? ' oal-node-ghost' : ''}${hypothesis ? ' oal-node-hypothesis' : ''}${dim ? ' oal-node-dim' : ''}${selected ? ' oal-node-selected' : ''}${related ? ' oal-node-related' : ''}${keyFocused ? ' oal-node-keyfocus' : ''}`,
         'data-node-id': node.id,
-        onClick: () => onSelect({ kind: 'node', id: node.id }),
-        title: `${node.label} · ${display.text}`,
+        onClick: () => onSelect(hypothesis ? { kind: 'hypothesis', id: node.id.replace(/^hyp\./, '') } : { kind: 'node', id: node.id }),
+        title: hypothesis ? `${node.label} · 假设（非事实）` : `${node.label} · ${display.text}`,
       },
       h('span', { className: 'oal-node-top' },
         h('span', { className: 'oal-node-icon' }, h(NodeGlyph, { kind: node.ghost ? 'ghost' : node.kind })),
         h('span', { className: 'oal-node-label' }, node.label),
-        h('span', { className: `oal-nodestate oal-tone-${DISPLAY_TONE[state]}` },
-          h(StatusIcon, { state, size: 11 }),
-          display.text)),
+        h('span', { className: `oal-nodestate oal-tone-${hypothesis ? 'muted' : DISPLAY_TONE[state]}` },
+          h(StatusIcon, { state: hypothesis ? 'unknown' : state, size: 11 }),
+          hypothesis ? '假设 · 非事实' : display.text),
+        selected ? h('span', { className: 'oal-selected-flag' }, '已选中') : null),
       h('span', { className: 'oal-node-summary' }, node.summary || '无摘要'))
     }
 
-    function LayerBand({ layer, onSelect }) {
+    function LayerBand({ layer, onSelect, dimIds, selectedId, relatedIds, focusedId }) {
       const ui = LAYER_UI[layer.id] ?? { tint: 'oal-band-infra' }
       return h('section', { className: `oal-band ${ui.tint}`, 'aria-label': `${layer.label}层` },
         h('div', { className: 'oal-band-head' },
@@ -646,22 +1041,47 @@ window.__ModuleLoader__.load({
             h('div', { className: 'oal-band-name' }, layer.label),
             h('div', { className: 'oal-band-desc' }, layer.question))),
         h('div', { className: 'oal-band-nodes' },
-          (layer.nodes ?? []).map((node) => h(NodeCard, { key: node.id, node, onSelect }))))
+          (layer.nodes ?? []).map((node) => h(NodeCard, { key: node.id, node, onSelect, dim: Boolean(dimIds) && !dimIds.has(node.id), selected: node.id === selectedId, related: Boolean(relatedIds) && relatedIds.has(node.id), keyFocused: node.id === focusedId }))))
     }
 
-    function EdgeDisclosure({ edges, byId }) {
+    function edgeSelectionOf(edge) {
+      if (edge?.kind === 'hypothesis' && String(edge.from).startsWith('hyp.')) {
+        return { kind: 'hypothesis', id: String(edge.from).slice(4) }
+      }
+      return { kind: 'edge', from: edge.from, to: edge.to }
+    }
+
+    function EdgeDisclosure({ edges, byId, onSelect, selectedEdgeKey = null, selection = null }) {
       return h('details', { className: 'oal-edge-details' },
         h('summary', null, `连接清单（${edges.length} 条 · 文字版，与图中连线一致）`),
         h('div', { className: 'oal-edge-textlist' },
           edges.length === 0 ? h(Empty, { text: '数据里没有可画的连接；不推测关系。' }) : null,
-          edges.map((edge) => h('div', { className: 'oal-edge-textrow', key: `${edge.from}-${edge.to}` },
-            h(EvidenceBadge, { kind: edge.kind ?? 'verified' }),
-            h('span', null, `${byId[edge.from]?.label ?? edge.from} → ${byId[edge.to]?.label ?? edge.to}：${edge.label ?? ''}`)))))
+          edges.map((edge) => {
+            const from = byId[edge.from]?.label ?? edge.from
+            const to = byId[edge.to]?.label ?? edge.to
+            const hypothesis = edge.kind === 'hypothesis'
+            const selected = selectedEdgeKey === `${edge.from}-${edge.to}`
+              || (selection?.kind === 'hypothesis' && hypothesis && edge.from === `hyp.${selection.id}`)
+            return h('button', {
+              className: `oal-edge-textrow oal-edge-textbutton${hypothesis ? ' oal-edge-textrow-hypothesis' : ''}${selected ? ' oal-edge-textrow-selected' : ''}`,
+              key: `${edge.from}-${edge.to}`,
+              'aria-pressed': selected,
+              onClick: () => onSelect(edgeSelectionOf(edge)),
+            },
+            hypothesis
+              ? h(Badge, { tone: 'muted', dashed: true }, '假设')
+              : h(EvidenceBadge, { kind: edge.kind ?? 'verified' }),
+            h('span', { className: 'oal-edge-textfrom' }, from),
+            h('span', { className: 'oal-edge-arrow' }, '→'),
+            h('span', { className: 'oal-edge-textto' }, to),
+            h('span', { className: 'oal-edge-textlabel' }, edge.label || '—'))
+          })))
     }
 
-    function LayerStack({ model, onSelect }) {
+    function LayerStack({ model, onSelect, faults, faultOnly = false, selection = null, showEdgeLabels = true }) {
       const stackRef = useRef(null)
       const [lines, setLines] = useState([])
+      const [hoverEdge, setHoverEdge] = useState(null)
       const byId = useMemo(() => Object.fromEntries(model.nodes.map((node) => [node.id, node])), [model.nodes])
       const layerIndexAt = useMemo(() => {
         const map = {}
@@ -670,6 +1090,34 @@ window.__ModuleLoader__.load({
         })
         return (id) => map[id]
       }, [model.layers])
+      const selectedNodeId = selection?.kind === 'node' ? selection.id
+        : selection?.kind === 'hypothesis' ? `hyp.${selection.id}` : null
+      const selectedEdgeKey = selection?.kind === 'edge' ? `${selection.from}->${selection.to}` : null
+      const relatedNodeIds = selection?.kind === 'edge' ? new Set([selection.from, selection.to]) : null
+      const selectedEdgeKeyForList = selection?.kind === 'edge' ? `${selection.from}->${selection.to}` : null
+      const [keyFocus, setKeyFocus] = useState(null)
+      const labelLines = useMemo(() => layoutEdgeLabels(lines), [lines])
+      const navItems = useMemo(() => {
+        const nodes = model.layers.flatMap((layer) => (layer.nodes ?? []).map((node) => ({ kind: 'node', id: node.id, label: node.label })))
+        const edges = lines.map((line) => ({ kind: 'edge', id: line.key, line, label: `${byId[line.fromId]?.label ?? line.fromId} → ${byId[line.toId]?.label ?? line.toId}` }))
+        return [...nodes, ...edges]
+      }, [model.layers, lines, byId])
+      const focusedItem = Number.isInteger(keyFocus) && keyFocus >= 0 && keyFocus < navItems.length ? navItems[keyFocus] : null
+      const focusedNodeId = focusedItem?.kind === 'node' ? focusedItem.id : null
+      const focusedEdgeKey = focusedItem?.kind === 'edge' ? focusedItem.id : null
+      const onKeyDown = (event) => {
+        if (event.target !== stackRef.current) return
+        if (event.key === 'Enter' || event.key === ' ') {
+          if (!focusedItem) return
+          event.preventDefault()
+          onSelect(focusedItem.kind === 'node' ? { kind: 'node', id: focusedItem.id } : edgeSelectionOf(focusedItem.line))
+          return
+        }
+        const next = stackKeyTarget(keyFocus, navItems.length, event.key)
+        if (next == null) return
+        event.preventDefault()
+        setKeyFocus(next)
+      }
 
       const measure = useCallback(() => {
         const root = stackRef.current
@@ -699,7 +1147,25 @@ window.__ModuleLoader__.load({
         return () => { observer.disconnect(); window.removeEventListener('resize', measure) }
       }, [measure])
 
-      return h('div', { className: 'oal-stack', ref: stackRef },
+      const edgeClass = (line) => {
+        const related = selectedNodeId && (line.fromId === selectedNodeId || line.toId === selectedNodeId)
+        return `oal-edge-line ${EDGE_LINE_CLASS[line.kind] ?? 'oal-edge-line-verified'}`
+          + (line.fault ? ' oal-edge-fault' : '')
+          + (faultOnly && !line.fault ? ' oal-edge-dim' : '')
+          + (line.key === selectedEdgeKey ? ' oal-edge-selected' : '')
+          + (hoverEdge === line.key ? ' oal-edge-hover' : '')
+          + (related ? ' oal-edge-related' : '')
+          + (line.key === focusedEdgeKey ? ' oal-edge-keyfocus' : '')
+      }
+
+      return h('div', {
+        className: 'oal-stack',
+        ref: stackRef,
+        tabIndex: 0,
+        role: 'group',
+        'aria-label': '五层本体：方向键在实体与连线之间移动，回车打开详情',
+        onKeyDown,
+      },
         h('svg', { className: 'oal-edge-svg', 'aria-hidden': true },
           h('defs', null,
             h('marker', { id: 'oal-arrow-verified', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
@@ -708,14 +1174,31 @@ window.__ModuleLoader__.load({
               h('path', { d: 'M0 0 L8 4 L0 8 Z', className: 'oal-arrow oal-arrow-inferred' })),
             h('marker', { id: 'oal-arrow-stale', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
               h('path', { d: 'M0 0 L8 4 L0 8 Z', className: 'oal-arrow oal-arrow-stale' }))),
-          lines.map((line) => h('path', {
-            key: line.key,
-            className: `oal-edge-line ${EDGE_LINE_CLASS[line.kind] ?? 'oal-edge-line-verified'}`,
-            d: line.d,
-            markerEnd: EDGE_MARKER[line.kind] ?? EDGE_MARKER.verified,
-          }, h('title', null, `${EDGE_KIND_TEXT[line.kind] ?? line.kind}：${line.label}`)))),
-        model.layers.map((layer) => h(LayerBand, { key: layer.id, layer, onSelect })),
-        h(EdgeDisclosure, { edges: model.edges, byId }))
+          labelLines.map((line) => h('g', { key: line.key },
+            h('path', {
+              className: edgeClass(line),
+              d: line.d,
+              markerEnd: EDGE_MARKER[line.kind] ?? EDGE_MARKER.verified,
+            }),
+            h('path', {
+              className: 'oal-edge-hit',
+              d: line.d,
+              onClick: () => onSelect(edgeSelectionOf(line)),
+              onMouseEnter: () => setHoverEdge(line.key),
+              onMouseLeave: () => setHoverEdge(null),
+            }, h('title', null, `${EDGE_KIND_TEXT[line.kind] ?? line.kind}${line.fault ? ` · 跨 ${line.delta} 层` : ''}：${line.label}（点击查看连接）`)),
+            line.fault
+              ? h('text', { x: line.midX, y: line.midY + line.labelDy, className: 'oal-edge-fault-label', textAnchor: 'middle' }, `跨 ${line.delta} 层`)
+              : null,
+            (!line.fault && showEdgeLabels && line.label)
+              ? h('text', { x: line.midX, y: line.midY + line.labelDy, className: 'oal-edge-label', textAnchor: 'middle' }, truncateText(line.label, 12))
+              : null))),
+        model.layers.map((layer) => h(LayerBand, { key: layer.id, layer, onSelect, dimIds: faultOnly ? (faults?.faultNodeIds ?? new Set()) : null, selectedId: selectedNodeId, relatedIds: relatedNodeIds, focusedId: focusedNodeId })),
+        h(EdgeDisclosure, { edges: model.edges, byId, onSelect, selectedEdgeKey: selectedEdgeKeyForList, selection }),
+        h('div', { className: 'oal-stack-keyhint', 'aria-live': 'polite' },
+          focusedItem
+            ? `键盘焦点：${focusedItem.label}（回车打开）`
+            : '键盘：Tab 进入本体后，方向键在实体与连线之间移动，回车打开详情'))
     }
 
     function WatchCard({ tag, tone, title, detail, evidence, onClick, action }) {
@@ -769,19 +1252,25 @@ window.__ModuleLoader__.load({
     }
 
     function GapsView({ gaps, onSelect, limit = 6 }) {
-      return h('div', { className: 'oal-gaps' },
-        (gaps ?? []).slice(0, limit).map((gap) => h('div', { className: 'oal-gap', key: gap.id },
-          h('div', { className: 'oal-gap-head' },
+      const rows = (gaps ?? []).slice(0, limit).map((gap) => {
+        const inner = [
+          h('div', { className: 'oal-gap-head', key: 'head' },
             h('strong', null, gap.label),
             h(StatusBadge, { status: gap.status })),
-          h('div', { className: 'oal-gap-detail' }, gap.detail))))
+          h('div', { className: 'oal-gap-detail', key: 'detail' }, gap.detail),
+        ]
+        return onSelect
+          ? h('button', { className: 'oal-gap oal-gap-button', key: gap.id, onClick: () => onSelect({ kind: 'gap', id: gap.id }) }, inner)
+          : h('div', { className: 'oal-gap', key: gap.id }, inner)
+      })
+      return h('div', { className: 'oal-gaps' }, rows)
     }
 
     function IssueMini({ issue, onSelect }) {
       return h('button', { className: 'oal-issue-mini', onClick: () => onSelect({ kind: 'issue', id: issue.number }) },
         h('span', { className: `oal-state-pill oal-state-${issue.state}` }, issue.state === 'open' ? 'OPEN' : issue.state.toUpperCase()),
         h('span', { className: 'oal-issue-mini-title' }, `#${issue.number} ${issue.title}`),
-        h('span', { className: 'oal-issue-mini-meta' }, `${issue.linkedPrs?.length ?? 0} 个 PR · ${issue.componentDetails?.map((c) => c.id).join(' / ') || '组件未关联'}`))
+        h('span', { className: 'oal-issue-mini-meta' }, `${issue.linkedPrs?.length ?? 0} 个 PR · ${issue.componentDetails?.map((c) => c.id).join(' / ') || '组件按需读取'}`))
     }
 
     function prList(data) {
@@ -828,7 +1317,12 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function IssueChain({ data, issue, onSelect }) {
+    function IssueChain({ data, issue, onSelect, onEnrich }) {
+      useEffect(() => {
+        if (!onEnrich) return
+        const pending = (issue?.linkedPrs ?? []).map((number) => (data.prs ?? []).find((pr) => pr.number === number)).filter((pr) => pr && shouldFetchPrDetail(pr)).slice(0, 4)
+        for (const pr of pending) onEnrich(pr.number)
+      }, [issue?.number, data, onEnrich])
       if (!issue) return h(Empty, { text: '没有可展示的问题。' })
       const prs = (issue.linkedPrs ?? []).map((n) => prFor(data, n)).filter(Boolean)
       const ordered = [...prs].sort((a, b) => {
@@ -941,9 +1435,227 @@ window.__ModuleLoader__.load({
           h('button', { className: 'oal-btn', onClick: onOpenPermissions }, '权限边界')))
     }
 
-    function GlobalView({ data, onSelect, setRole }) {
+    function FaultList({ faults }) {
+      const cross = faults?.crossEdges ?? []
+      if (!cross.length) return h('p', { className: 'oal-note' }, '当前没有跨 ≥2 层的连线。')
+      return h('div', null,
+        h('div', { className: 'oal-note' }, '跨层是从 edges + 层归属算出来的推断，不是坏味道评分；跨层不等于错误，请结合证据判断。'),
+        h('ul', { className: 'oal-faults' }, cross.map((edge) => h('li', { key: `${edge.from.id}->${edge.to.id}` },
+          h('strong', null, `${edge.from.label} → ${edge.to.label}`),
+          ` · 跨 ${edge.delta} 层 · ${EDGE_KIND_TEXT[edge.kind] ?? edge.kind}`,
+          h('div', { className: 'oal-evidence-meta' }, edge.label || '（无连线说明）')))))
+    }
+
+    function ScopeStat({ label, value, detail, tone = 'muted' }) {
+      return h('div', { className: 'oal-scope-stat', 'data-tone': tone },
+        h('b', null, value),
+        h('span', null, label),
+        detail ? h('div', { className: 'oal-note' }, detail) : null)
+    }
+
+    function EvidenceQuotes({ entries }) {
+      const docs = BOUNDARY.docs ?? []
+      const seen = new Set()
+      const rows = []
+      for (const entry of entries ?? []) {
+        if (!entry || !entry.quote || seen.has(entry.quote)) continue
+        seen.add(entry.quote)
+        rows.push({ entry, doc: docs.find((doc) => doc.key === entry.doc) })
+      }
+      if (!rows.length) return h('p', { className: 'oal-note' }, '没有可展示的文档引用。')
+      return h('ul', { className: 'oal-quotes' }, rows.map(({ entry, doc }, index) => h('li', { key: index },
+        `「${truncateText(entry.quote, 96)}」`,
+        h('div', { className: 'oal-evidence-meta' },
+          entry.impl
+            ? '实现事实（非文档）'
+            : `${entry.verified === false ? '未验证' : '引用已验证'} · ${doc?.path ?? entry.doc} · sha256 ${String(doc?.sha256 ?? '').slice(0, 12)}`))))
+    }
+
+    function DoorCard({ door, data, onSelect }) {
+      const allows = (door.claims ?? []).filter((claim) => claim.kind === 'allow')
+      const denies = (door.claims ?? []).filter((claim) => claim.kind === 'deny')
+      const sources = (door.sources ?? [])
+        .map((id) => (data.sources ?? []).find((source) => source.id === id))
+        .filter(Boolean)
+      return h('article', { className: 'oal-door' },
+        h('div', { className: 'oal-door-head' },
+          h('strong', null, door.label),
+          h(Badge, { tone: door.approval === 'human' ? 'bad' : door.approval === 'mixed' ? 'warn' : 'muted', dashed: door.approval === 'human' }, door.approvalText ?? door.approval)),
+        h('div', { className: 'oal-note' }, door.summary),
+        h('div', null,
+          h('div', { className: 'oal-subhead' }, '能做什么'),
+          h('ul', { className: 'oal-door-list' }, allows.map((claim, index) => h('li', { key: index }, claim.text)))),
+        h('div', null,
+          h('div', { className: 'oal-subhead' }, '不能做什么'),
+          h('ul', { className: 'oal-door-list' }, denies.map((claim, index) => h('li', { key: index }, claim.text)))),
+        sources.length
+          ? h('div', null,
+            h('div', { className: 'oal-subhead' }, '本场景中由它提供的来源'),
+            h('div', { className: 'oal-src-chips' }, sources.map((source) => h('button', {
+              key: source.id,
+              className: 'oal-chip oal-src-chip',
+              'data-status': source.status,
+              title: source.summary,
+              onClick: () => onSelect({ kind: 'source', id: source.id }),
+            }, `${source.label} · ${statusLabel(source.status)}`))))
+          : null,
+        h('div', null,
+          h('div', { className: 'oal-subhead' }, '文档引用'),
+          h(EvidenceQuotes, { entries: [...allows, ...denies, ...(door.evidence ?? [])] })))
+    }
+
+    function OutsideCard({ item }) {
+      return h('article', { className: 'oal-outside' },
+        h('div', { className: 'oal-outside-head' },
+          h(Badge, { tone: 'bad' }, item.statusText),
+          h('strong', null, item.label)),
+        h('div', { className: 'oal-note' }, item.summary),
+        h(EvidenceQuotes, { entries: item.evidence }))
+    }
+
+    function PermissionsView({ data, onSelect }) {
+      const trusted = (BOUNDARY.doors ?? []).find((door) => door.id === 'trusted-ssh')
+      return h('div', { className: 'oal-view' },
+        h('div', { className: 'oal-banner oal-banner-warn' },
+          h('strong', null, '权限边界是文档规则快照，不是实时权限探测'),
+          h('span', null, '每条“能/不能”都带文档原文与 sha256；宿主 / 生产 / 其他账号仍在墙外。')),
+        h('div', { className: 'oal-perm-head' },
+          h('div', { className: 'oal-subject-card' },
+            h('div', { className: 'oal-subject-kicker' }, '主体'),
+            h('div', { className: 'oal-subject-name' }, 'winston003'),
+            h('div', { className: 'oal-subject-note' }, 'DEV 沙盒 · orgdev SSH 范围内；接单执行器不继承该 SSH 权限。'),
+            h('div', { className: 'oal-note' }, `规则快照：${timeText(BOUNDARY.snapshotAt)} · 文档变更需重新构建`)),
+          h('div', { className: 'oal-perm-evidence' },
+            h('div', { className: 'oal-subhead' }, '授权依据'),
+            h(EvidenceQuotes, { entries: trusted?.evidence ?? [] }))),
+        h(Section, { title: `墙内的门（${(BOUNDARY.doors ?? []).length}）`, extra: h('span', { className: 'oal-hint' }, '门=允许的通道；审批=谁来决定') },
+          h('div', { className: 'oal-door-grid' }, (BOUNDARY.doors ?? []).map((door) => h(DoorCard, { key: door.id, door, data, onSelect })))),
+        h('div', { className: 'oal-two-col' },
+          h(Section, { title: '墙内可达' },
+            h('div', { className: 'oal-note' }, '五层平台上的实体都在墙内；可观测性受“数据面覆盖”限制。'),
+            h('div', { className: 'oal-chip-list' }, (data.layers ?? []).map((layer) => h('span', { className: 'oal-chip', key: layer.id }, layer.label)))),
+          h(Section, { title: `墙外（${(BOUNDARY.outside ?? []).length} 处，不读不碰）` },
+            h('div', { className: 'oal-outside-grid' }, (BOUNDARY.outside ?? []).map((item) => h(OutsideCard, { key: item.id, item }))))),
+        h(Section, { title: '边界规则' },
+          h('ul', { className: 'oal-rules' }, (BOUNDARY.rules ?? []).map((rule) => h('li', { key: rule.id },
+            h('strong', null, `${rule.label}：`),
+            rule.text,
+            h('div', { className: 'oal-evidence-meta' }, `${rule.verified === false ? '未验证' : '引用已验证'} · ${rule.doc}`))))),
+        h(Section, { title: '入口 ≠ 闸门' },
+          h('p', { className: 'oal-note' }, 'issue / 飞书里的话是任务描述，不是授权；不能扩大已授予的权限。')),
+        h('details', { className: 'oal-gaps-details' },
+          h('summary', null, '展开 OPS-ACCOUNT.md 原文（只读解析）'),
+          h(PermissionSections, { permissions: data.permissions })))
+    }
+
+    function HypothesisBody({ impact }) {
+      return h('div', null,
+        h('div', { className: 'oal-kv' },
+          h('div', null, h('span', { className: 'oal-k' }, '新增边'), h('span', null, String(impact.edgeCount))),
+          h('div', null, h('span', { className: 'oal-k' }, '跨层'), h('span', null, String(impact.cracks.length))),
+          h('div', null, h('span', { className: 'oal-k' }, '审批'), h('span', null, approvalLabel(impact.approval))),
+          h('div', null, h('span', { className: 'oal-k' }, '门'), h('span', null, impact.doors.length
+            ? impact.doors.map((id) => (BOUNDARY.doors ?? []).find((door) => door.id === id)?.short ?? id).join('、')
+            : '无')),
+          h('div', null, h('span', { className: 'oal-k' }, '越界'), h('span', null, impact.blocked ? '是：墙外没有门可达' : '否'))),
+        h('ul', { className: 'oal-hyp-items' }, impact.items.map((item, index) => h('li', { key: index, 'data-severity': item.severity }, item.text))),
+        impact.attach.length
+          ? h('div', { className: 'oal-note' }, `连接：${impact.attach.map((node) => node.label).join('、')}`)
+          : null,
+        impact.sources.length
+          ? h('div', { className: 'oal-src-chips' }, impact.sources.map((source) => h('span', { className: 'oal-chip', key: source.id }, `${source.label} · ${statusLabel(source.status)}`)))
+          : null)
+    }
+
+    function HypothesisCard({ hypothesis, impact, onRemove, onSelect }) {
+      if (!impact) return null
+      return h('article', { className: 'oal-hyp-card' },
+        h('div', { className: 'oal-hyp-head' },
+          h('strong', null, hypothesis.name || '候选能力'),
+          h(Badge, { tone: 'muted', dashed: true }, '假设 · 非事实'),
+          h('button', { className: 'oal-btn', onClick: onRemove }, '删除')),
+        h('div', { className: 'oal-note' }, `${HYPOTHESIS_TYPES.find((type) => type.id === hypothesis.type)?.label ?? hypothesis.type} · 落在 ${impact.target.label} · ${approvalLabel(impact.approval)}`),
+        h(HypothesisBody, { impact }),
+        h('button', { className: 'oal-btn', onClick: () => onSelect({ kind: 'hypothesis', id: hypothesis.id }) }, '在抽屉里看'))
+    }
+
+    function HypothesisView({ data, hypotheses, setHypotheses, onSelect, selection }) {
+      const [draft, setDraft] = useState({
+        name: '',
+        type: 'plugin',
+        layer: data.layers?.[2]?.id ?? 'plugin',
+        attachTo: [],
+        needs: ['read-only'],
+      })
+      const model = useMemo(() => buildHypothesisModel(data, hypotheses), [data, hypotheses])
+      const impacts = useMemo(() => (hypotheses ?? []).map((hypothesis) => computeImpact(hypothesis, data)), [hypotheses, data])
+      const toggleList = (list, value) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value])
+      const add = () => {
+        const id = `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
+        setHypotheses((prev) => [...prev, { ...draft, id }])
+        setDraft((prev) => ({ ...prev, name: '' }))
+      }
+      const remove = (id) => setHypotheses((prev) => prev.filter((hypothesis) => hypothesis.id !== id))
+      const clear = () => setHypotheses([])
+      return h('div', { className: 'oal-view' },
+        h('div', { className: 'oal-banner oal-banner-warn' },
+          h('strong', null, '假设推演 · 非事实'),
+          h('span', null, '只做推演：不写盘、不安装、不改变任何真实系统；假设卡片与连线一律虚线并标「假设」。')),
+        h('div', { className: 'oal-hyp-grid' },
+          h('div', { className: 'oal-hyp-form' },
+            h('div', { className: 'oal-subhead' }, '假设一个能力'),
+            h('label', { className: 'oal-hyp-field' },
+              h('span', null, '名称'),
+              h('input', { value: draft.name, placeholder: '例如：发布看板插件', onChange: (event) => setDraft({ ...draft, name: event.target.value }) })),
+            h('label', { className: 'oal-hyp-field' },
+              h('span', null, '类型'),
+              h('select', { value: draft.type, onChange: (event) => setDraft({ ...draft, type: event.target.value }) },
+                HYPOTHESIS_TYPES.map((type) => h('option', { key: type.id, value: type.id }, type.label)))),
+            h('label', { className: 'oal-hyp-field' },
+              h('span', null, '落在哪一层'),
+              h('select', { value: draft.layer, onChange: (event) => setDraft({ ...draft, layer: event.target.value }) },
+                (data.layers ?? []).map((layer) => h('option', { key: layer.id, value: layer.id }, layer.label)))),
+            h('div', { className: 'oal-subhead' }, '连接实体'),
+            h('div', { className: 'oal-hyp-chips' }, (data.nodes ?? []).map((node) => h('button', {
+              key: node.id,
+              className: 'oal-chip oal-hyp-chip',
+              'aria-pressed': draft.attachTo.includes(node.id),
+              onClick: () => setDraft({ ...draft, attachTo: toggleList(draft.attachTo, node.id) }),
+            }, node.label))),
+            h('div', { className: 'oal-subhead' }, '需要权限'),
+            h('div', { className: 'oal-hyp-chips' }, NEEDS.map((need) => h('button', {
+              key: need.id,
+              className: 'oal-chip oal-hyp-chip',
+              title: need.note,
+              'aria-pressed': draft.needs.includes(need.id),
+              onClick: () => setDraft({ ...draft, needs: toggleList(draft.needs, need.id) }),
+            }, need.label))),
+            h('div', { className: 'oal-hyp-actions' },
+              h('button', { className: 'oal-btn oal-btn-primary', onClick: add }, '生成推演'),
+              (hypotheses ?? []).length ? h('button', { className: 'oal-btn', onClick: clear }, `清空全部（${hypotheses.length}）`) : null)),
+          h('div', { className: 'oal-hyp-results' },
+            (hypotheses ?? []).length
+              ? hypotheses.map((hypothesis) => h(HypothesisCard, {
+                key: hypothesis.id,
+                hypothesis,
+                impact: impacts.find((impact) => impact.hypothesis.id === hypothesis.id),
+                onRemove: () => remove(hypothesis.id),
+                onSelect,
+              }))
+              : h(Empty, { text: '还没有假设。生成后会出现在这里，并在五层本体里以虚线卡片显示。' }))),
+        h(Section, { title: '假设在五层本体中的位置' },
+          h('p', { className: 'oal-note' }, '虚线卡片与虚线连线是假设，不进入任何事实统计；点它可在抽屉里看影响。'),
+          h(LayerStack, { model, onSelect, faults: analyzeFaults(data), selection })))
+    }
+
+    function GlobalView({ data, onSelect, setRole, onOpenPermissions, selection }) {
       const model = useMemo(() => buildGlobalModel(data), [data])
-      const focus = (data.issues ?? []).find((issue) => issue.number === data.focusIssue)
+      const scope = useMemo(() => buildScope(data), [data])
+      const faults = useMemo(() => analyzeFaults(data), [data])
+      const priorities = useMemo(() => priorityItems(data, scope, faults), [data, scope, faults])
+      const [faultOnly, setFaultOnly] = useState(false)
+      const [showEdgeLabels, setShowEdgeLabels] = useState(true)
+      const coverage = scope.totalSources ? Math.round((scope.observed / scope.totalSources) * 100) : 0
 
       const banner = h('div', { className: 'oal-banner oal-banner-warn' },
         h('strong', null, data.summary?.headline ?? '数据状态未知'),
@@ -951,8 +1663,49 @@ window.__ModuleLoader__.load({
           ? `固定巡检采集于 ${timeText(data.inventory.collectedAt)}（${ageText(Date.now() - Date.parse(data.inventory.collectedAt))}），不能当作当前健康。`
           : '巡检快照未过期；仍以各来源时间为准。'))
 
-      const chips = h('div', { className: 'oal-chips' },
-        model.chips.map((chip) => h(SummaryChip, { key: chip.key, chip })))
+      const subjectCard = h('div', { className: 'oal-subject-card' },
+        h('div', { className: 'oal-subject-kicker' }, '主体 · 只读观测'),
+        h('div', { className: 'oal-subject-name' }, 'winston003'),
+        h('div', { className: 'oal-subject-note' }, 'DEV 沙盒 · orgdev SSH 范围内；宿主 / 生产 / 其他账号除外。'),
+        scope.subject ? h('div', { className: 'oal-note' }, `${scope.subject.label} · ${scope.subject.summary ?? ''}`) : null,
+        h('button', { className: 'oal-btn', onClick: onOpenPermissions }, '查看权限边界'))
+
+      const stats = h('div', { className: 'oal-scope-cards' },
+        h(ScopeStat, { label: '数据面', value: `${scope.observed}/${scope.totalSources}`, detail: '来源新鲜', tone: scope.observed === scope.totalSources ? 'ok' : 'warn' }),
+        h(ScopeStat, { label: '跨层连线', value: String(faults.summary.cross), detail: '推断，不是评分', tone: faults.summary.cross ? 'warn' : 'ok' }),
+        h(ScopeStat, { label: '已知缺口', value: String(scope.gaps.length), detail: '未接入 / 无权限', tone: scope.gaps.length ? 'warn' : 'ok' }),
+        h(ScopeStat, { label: '权限门', value: String(scope.counts.doors), detail: `${scope.counts.outside} 处墙外`, tone: 'muted' }))
+
+      const prioritiesBlock = h(Section, { title: '现在最该看', extra: h('span', { className: 'oal-hint' }, `${priorities.total} 项按优先级排序`) },
+        priorities.items.length
+          ? h('div', { className: 'oal-priorities' }, priorities.items.map((item) => h('button', {
+            key: item.key,
+            className: 'oal-priority',
+            'data-tone': item.tone,
+            onClick: () => { if (item.selection) onSelect(item.selection) },
+          },
+            h('strong', null, item.title),
+            h('div', { className: 'oal-note' }, item.detail))))
+          : h(Empty, { text: '没有需要优先处理的事项。' }))
+
+      const coverageBlock = h(Section, { title: '数据面覆盖', extra: h('span', { className: 'oal-hint' }, '点击来源打开证据') },
+        h('div', { className: 'oal-coverage' },
+          h('div', { className: 'oal-meter' }, h('div', { className: 'oal-meter-fill', style: { width: `${coverage}%` } })),
+          h('div', { className: 'oal-note' }, `${scope.observed}/${scope.totalSources} 来源新鲜；新鲜只表示数据新鲜，不表示服务健康。`),
+          h('div', { className: 'oal-src-chips' }, scope.sources.map((source) => h('button', {
+            key: source.id,
+            className: 'oal-chip oal-src-chip',
+            'data-status': source.status,
+            title: source.summary,
+            onClick: () => onSelect({ kind: 'source', id: source.id }),
+          }, `${source.label} · ${statusLabel(source.status)}`)))))
+
+      const stackActions = h('div', { className: 'oal-stack-actions' },
+        h('button', { className: 'oal-btn', 'aria-pressed': showEdgeLabels, onClick: () => setShowEdgeLabels((value) => !value) }, showEdgeLabels ? '隐藏连线标签' : '显示连线标签'),
+        h('button', { className: 'oal-btn', 'aria-pressed': faultOnly, onClick: () => setFaultOnly((value) => !value) }, faultOnly ? '显示全部' : '只看跨层'))
+
+      const stackBlock = h(Section, { title: '五层本体', extra: stackActions },
+        h(LayerStack, { model, onSelect, faults, faultOnly, selection, showEdgeLabels }))
 
       const legend = h('div', { className: 'oal-legend' },
         h('span', null, '图例：'),
@@ -963,30 +1716,39 @@ window.__ModuleLoader__.load({
         h('span', { className: 'oal-legend-sep' }, '·'),
         h('span', { className: 'oal-hint' }, '新鲜=数据新鲜，不代表服务健康 · 虚线卡片=已知未知槽位（无证据，不推断）'))
 
-      const stackBlock = h(LayerStack, { model, onSelect })
+      const faultBlock = h('details', { className: 'oal-gaps-details' },
+        h('summary', null, `跨层连线（${faults.summary.cross} 条，推断）`),
+        h(FaultList, { faults }))
 
-      const gapsBlock = h(Section, { title: '缺失 / 未接入来源（明确展示）' },
-        h('details', { className: 'oal-gaps-details' },
-          h('summary', null, `展开缺失来源（${(data.gaps ?? []).length} 项）`),
-          h(GapsView, { gaps: data.gaps, onSelect, limit: 7 })))
+      const gapsBlock = h(Section, { title: `已知缺口（${scope.gaps.length}）`, extra: h('span', { className: 'oal-hint' }, '明确展示，不补造') },
+        h(GapsView, { gaps: scope.gaps, onSelect, limit: 7 }))
 
-      const chainBlock = h(Section, { title: '真实问题链入口', extra: h('span', { className: 'oal-hint' }, '概览 → Issue → 组件 → 证据') },
-        focus ? h('div', null,
-          h(IssueMini, { issue: focus, onSelect }),
-          h('p', { className: 'oal-note' }, '这是 GitHub 上真实存在的开放 Issue，关联 PR 与组件由 PR 正文和变更文件推断；推断项在详情里逐条标注。'),
-          h('button', { className: 'oal-btn oal-btn-primary', onClick: () => setRole('triage') }, '进入问题排查视角'))
-          : h(Empty, { text: 'GitHub 不可读，无问题链。' }))
+      const wallBlock = h(Section, { title: '权限边界与墙外', extra: h('button', { className: 'oal-btn', onClick: onOpenPermissions }, '打开权限页') },
+        h('div', { className: 'oal-note' }, `墙内 ${scope.counts.doors} 道门；墙外 ${scope.counts.outside} 处不读不碰。`),
+        h('div', { className: 'oal-chip-list' }, (BOUNDARY.doors ?? []).map((door) => h('span', { className: 'oal-chip', key: door.id }, door.short ?? door.label))),
+        h('div', { className: 'oal-note' }, (BOUNDARY.outside ?? []).map((item) => item.label).join(' · ')))
 
       const gridMain = h('div', { className: 'oal-global-main' },
+        coverageBlock,
         stackBlock,
+        faultBlock,
         legend,
-        h('div', { className: 'oal-two-col' }, gapsBlock, chainBlock))
+        h('div', { className: 'oal-two-col' }, gapsBlock, wallBlock))
 
       const grid = h('div', { className: 'oal-global-grid' },
         gridMain,
         h(WatchRail, { model, data, onSelect, setRole }))
 
-      return h('div', { className: 'oal-view' }, banner, chips, grid)
+      const heading = h('div', { className: 'oal-view-head' },
+        h('h2', null, '范围台账'),
+        h('p', { className: 'oal-note' }, '以 winston003 为主体：这是你能观测与操作的完整范围；范围外仍然不读不碰。'))
+
+      return h('div', { className: 'oal-view' },
+        banner,
+        heading,
+        h('div', { className: 'oal-scope-head' }, subjectCard, stats),
+        prioritiesBlock,
+        grid)
     }
 
     function ArchitectView({ data, onSelect }) {
@@ -1011,7 +1773,10 @@ window.__ModuleLoader__.load({
             h('p', { className: 'oal-note' }, `已安装依赖 ${plugins?.rows?.length ?? 0} 个；实时 client 模块 ${plugins?.liveClientIds?.length ? `${plugins.liveClientIds.length} 个` : '接口未返回（不代表未加载）'}。`)) ),
         h(Section, { title: '架构相关开放问题' },
           (data.issues ?? []).filter((issue) => issue.role === 'architect').map((issue) => h(IssueMini, { key: issue.number, issue, onSelect }))),
-        h(Section, { title: '未接入的数据面' }, h(GapsView, { gaps: data.gaps, onSelect })))
+        h(Section, { title: '未接入的数据面' }, h(GapsView, { gaps: data.gaps, onSelect })),
+        h(Section, { title: '结构判读：跨层连线' },
+          h('p', { className: 'oal-note' }, `共 ${analyzeFaults(data).summary.cross} 条跨 ≥2 层的连线；跨层是 edges + 层归属的推断，不是评分。`),
+          h(FaultList, { faults: analyzeFaults(data) })))
     }
 
     function DeveloperView({ data, onSelect, setRole }) {
@@ -1122,7 +1887,7 @@ window.__ModuleLoader__.load({
       return h(PermissionSections, { permissions: data.permissions })
     }
 
-    function Drawer({ selection, data, onClose, onSelect }) {
+    function Drawer({ selection, data, onClose, onSelect, onEnrich, hypotheses }) {
       const ref = useRef(null)
       useEffect(() => {
         const onKey = (event) => { if (event.key === 'Escape') onClose() }
@@ -1130,6 +1895,11 @@ window.__ModuleLoader__.load({
         return () => window.removeEventListener('keydown', onKey)
       }, [onClose])
       useEffect(() => { ref.current?.focus() }, [selection])
+      useEffect(() => {
+        if (selection?.kind !== 'pr' || !onEnrich) return
+        const pr = (data.prs ?? []).find((item) => item.number === selection.id)
+        if (pr && shouldFetchPrDetail(pr)) onEnrich(pr.number)
+      }, [selection, data, onEnrich])
       if (!selection) return null
       let title = ''
       let body = null
@@ -1187,7 +1957,7 @@ window.__ModuleLoader__.load({
             h('div', null, h('span', { className: 'oal-k' }, '合并提交'), h('code', null, pr.mergeCommit || '—')),
             h('div', null, h('span', { className: 'oal-k' }, '合并时间'), h('span', null, timeText(pr.mergedAt))),
             h('div', null, h('span', { className: 'oal-k' }, '分支'), h('span', null, `${pr.headRefName} → ${pr.baseRefName}`))),
-          pr.detailStatus !== 'ok' ? h('div', { className: 'oal-error-box' }, pr.detailStatus === 'unavailable' ? `文件清单读取失败：${pr.detailError ?? '未知'}；组件与文件数按未知处理。` : '文件清单未读取；组件与文件数按未知处理。') : null,
+          pr.detailStatus === 'not-fetched' ? h('div', { className: 'oal-progress' }, '按需读取文件清单中…（只读 gh pr view，不影响其他数据）') : pr.detailStatus === 'unavailable' ? h('div', { className: 'oal-error-box' }, `文件清单读取失败：${pr.detailError ?? '未知'}；组件与文件数按未知处理。`) : null,
           h('div', { className: 'oal-subhead' }, 'PR 自述验证（未独立复核）'),
           pr.testClaims?.length ? h('ul', { className: 'oal-claims' }, pr.testClaims.map((claim, index) => h('li', { key: index }, claim))) : h(Empty, { text: 'PR 正文没有提取到验证声明。' }),
           pr.detailStatus === 'ok' ? h('div', null,
@@ -1225,6 +1995,50 @@ window.__ModuleLoader__.load({
       } else if (selection.kind === 'permission') {
         title = '权限边界'
         body = h(PermissionsDrawer, { data })
+      } else if (selection.kind === 'edge') {
+        const edge = (data.edges ?? []).find((item) => item.from === selection.from && item.to === selection.to)
+        if (!edge) return null
+        const edgeById = new Map((data.nodes ?? []).map((node) => [node.id, node]))
+        const from = edgeById.get(edge.from)
+        const to = edgeById.get(edge.to)
+        const layerIndex = (id) => {
+          const index = (data.layers ?? []).findIndex((layer) => (layer.nodes ?? []).some((node) => node.id === id))
+          return index < 0 ? null : index
+        }
+        const fromIndex = layerIndex(edge.from)
+        const toIndex = layerIndex(edge.to)
+        const delta = fromIndex == null || toIndex == null ? null : Math.abs(fromIndex - toIndex)
+        title = `连接 · ${from?.label ?? edge.from} → ${to?.label ?? edge.to}`
+        body = h('div', null,
+          h('div', { className: 'oal-drawer-status' },
+            h(EvidenceBadge, { kind: edge.kind ?? 'verified' }),
+            h('span', { className: 'oal-hint' }, EDGE_KIND_TEXT[edge.kind] ?? edge.kind)),
+          h('div', { className: 'oal-kv' },
+            h('div', null, h('span', { className: 'oal-k' }, '从'), h('button', { className: 'oal-link oal-link-button', onClick: () => onSelect({ kind: 'node', id: edge.from }) }, from?.label ?? edge.from)),
+            h('div', null, h('span', { className: 'oal-k' }, '到'), h('button', { className: 'oal-link oal-link-button', onClick: () => onSelect({ kind: 'node', id: edge.to }) }, to?.label ?? edge.to)),
+            h('div', null, h('span', { className: 'oal-k' }, '层差'), h('span', null, delta == null ? '未知' : `${delta} 层`)),
+            h('div', null, h('span', { className: 'oal-k' }, '说明'), h('span', null, edge.label || '（无说明）'))),
+          h('p', { className: 'oal-note' }, '这条线只来自数据里的 edges；不推断不存在的依赖。'),
+          delta != null && delta >= 2
+            ? h('div', { className: 'oal-error-box' }, '这条线跨 ≥2 层，属于“断层”候选；跨层不等于错误，请结合证据判断。')
+            : null)
+      } else if (selection.kind === 'hypothesis') {
+        const hypothesis = (hypotheses ?? []).find((item) => item.id === selection.id)
+        if (!hypothesis) return null
+        const impact = computeImpact(hypothesis, data)
+        title = `假设 · ${hypothesis.name || '候选能力'}`
+        body = h('div', null,
+          h('div', { className: 'oal-drawer-status' }, h(Badge, { tone: 'muted', dashed: true }, '假设 · 非事实'), h('span', { className: 'oal-hint' }, '只推演，不写盘、不安装')),
+          h(HypothesisBody, { impact }),
+          h('div', { className: 'oal-error-box' }, '假设只存在于本次页面会话；关闭后不会保存，也不改变任何真实系统。'))
+      } else if (selection.kind === 'gap') {
+        const gap = (data.gaps ?? []).find((item) => item.id === selection.id)
+        if (!gap) return null
+        title = `缺口 · ${gap.label}`
+        body = h('div', null,
+          h('div', { className: 'oal-drawer-status' }, h(StatusBadge, { status: gap.status }), h('span', { className: 'oal-hint' }, '明确标注的读不到/未接入')),
+          h('p', { className: 'oal-drawer-summary' }, gap.detail),
+          h('div', { className: 'oal-error-box' }, '这里不是 0，也不是正常：它是“当前没有可读证据”，修好之前不能据此下结论。'))
       }
       return h('aside', { className: 'oal-drawer', ref, tabIndex: -1, role: 'dialog', 'aria-label': title },
         h('div', { className: 'oal-drawer-head' },
@@ -1361,12 +2175,29 @@ window.__ModuleLoader__.load({
     }
 
     function ArchLensPage() {
-      const { view, busy, load } = useEnvelope()
+      const { view, busy, load, patch } = useEnvelope()
       const [role, setRole] = useState('global')
       const [selection, setSelection] = useState(null)
+      const [hypotheses, setHypotheses] = useState([])
       const [snapshotsOpen, setSnapshotsOpen] = useState(false)
       const data = view.data
-      const openPermissions = useCallback(() => setSelection({ kind: 'permission', id: 'ops-account' }), [])
+      const enrichInFlight = useRef(new Set())
+      const enrichPr = useCallback(async (number) => {
+        if (!Number.isSafeInteger(number) || enrichInFlight.current.has(number)) return
+        enrichInFlight.current.add(number)
+        try {
+          const body = await fetchJson(`${API}/pr?number=${number}`)
+          patch((data) => mergePrDetail(data, body))
+        } catch (error) {
+          patch((data) => ({
+            ...data,
+            prs: (data.prs ?? []).map((pr) => (pr.number === number ? { ...pr, detailStatus: 'unavailable', detailError: String(error?.message ?? error) } : pr)),
+          }))
+        } finally {
+          enrichInFlight.current.delete(number)
+        }
+      }, [patch])
+      const openPermissions = useCallback(() => { setSelection(null); setRole('permissions') }, [])
       const onSelect = useCallback((next) => setSelection(next), [])
 
       const railKeys = useCallback((event) => {
@@ -1399,26 +2230,29 @@ window.__ModuleLoader__.load({
             h('button', { className: 'oal-btn', onClick: openPermissions }, '权限边界'))),
         h(SummaryBar, { data, onRefresh: () => load(true), busy }),
         view.phase === 'refreshing' ? h('div', { className: 'oal-progress' }, '重新采集中，旧数据仍标注采集时间…') : null,
+        replayNotice(view.cache) ? h('div', { className: 'oal-banner oal-banner-warn' }, h('strong', null, '秒开：本地快照先行'), h('span', null, replayNotice(view.cache))) : null,
         view.phase === 'error' ? h('div', { className: 'oal-banner oal-banner-bad' }, `刷新失败：${view.error?.message ?? '未知'}；下方仍为 ${timeText(data.collectedAt)} 的采集结果。`) : null,
         h('div', { className: 'oal-body' },
           h('nav', { className: 'oal-rail', 'aria-label': '视角', onKeyDown: railKeys },
-            (data.roles ?? []).map((item) => h('button', {
+            [...(data.roles ?? []), PERMISSIONS_ROLE, HYPOTHESIS_ROLE].map((item) => h('button', {
               key: item.id,
               className: `oal-rail-item${role === item.id ? ' oal-active' : ''}`,
               onClick: () => { setRole(item.id); setSelection(null) },
               'aria-current': role === item.id ? 'page' : undefined,
             }, h('span', { className: 'oal-rail-label' }, item.label), h('span', { className: 'oal-rail-q' }, item.question)))),
           h('main', { className: 'oal-main' },
-            role !== 'global' ? h(RoleHeader, { data, role, onOpenPermissions: openPermissions }) : null,
-            role === 'global' ? h(GlobalView, { data, onSelect, setRole }) : null,
+            role !== 'global' && role !== 'permissions' && role !== 'hypothesis' ? h(RoleHeader, { data, role, onOpenPermissions: openPermissions }) : null,
+            role === 'global' ? h(GlobalView, { data, onSelect, setRole, onOpenPermissions: openPermissions, selection }) : null,
+            role === 'permissions' ? h(PermissionsView, { data, onSelect }) : null,
+            role === 'hypothesis' ? h(HypothesisView, { data, hypotheses, setHypotheses, onSelect, selection }) : null,
             role === 'architect' ? h(ArchitectView, { data, onSelect }) : null,
-            role === 'developer' ? h(DeveloperView, { data, onSelect, setRole }) : null,
+            role === 'developer' ? h(DeveloperView, { data, onSelect, setRole, onEnrich: enrichPr }) : null,
             role === 'ops' ? h(OpsView, { data, onSelect }) : null,
-            role === 'triage' ? h(TriageView, { data, onSelect }) : null,
+            role === 'triage' ? h(TriageView, { data, onSelect, onEnrich: enrichPr }) : null,
             role === 'supervisor' ? h(SupervisorView, { data, onOpenPermissions: openPermissions }) : null,
             h('footer', { className: 'oal-footer' },
               `插件 ${data.plugin?.name} v${data.plugin?.version}${CLIENT_VERSION !== data.plugin?.version ? ` · 候选 client v${CLIENT_VERSION}` : ''} · 只读 · 来源时间为准 · 不把过期/推断写成已验证`))),
-        selection ? h(Drawer, { selection, data, onClose: () => setSelection(null), onSelect }) : null,
+        selection ? h(Drawer, { selection, data, onClose: () => setSelection(null), onSelect, onEnrich: enrichPr, hypotheses }) : null,
         snapshotsOpen ? h(SnapshotDialog, { data, onClose: () => setSnapshotsOpen(false) }) : null)
     }
 
@@ -1434,6 +2268,8 @@ window.__ModuleLoader__.load({
       .oal-header-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
       .oal-btn { appearance:none; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); border-radius:8px; padding:6px 10px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
       .oal-btn:hover { border-color:var(--dsw-alias-border-l2); }
+      .oal-btn[aria-pressed="true"] { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, var(--dsw-alias-bg-layer-1)); }
+      .oal-btn:active, .oal-chip:active, .oal-hyp-chip:active, .oal-priority:active, .oal-edge-textbutton:active, .oal-comp-row:active { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, var(--dsw-alias-bg-layer-1)); }
       .oal-btn:disabled { opacity:.55; cursor:default; }
       .oal-btn-primary { background:var(--dsw-alias-brand-primary); color:#fff; border-color:transparent; }
       .oal-refresh { margin-left:auto; }
@@ -1451,7 +2287,8 @@ window.__ModuleLoader__.load({
       .oal-rail { border-right:1px solid var(--dsw-alias-border-l1); padding:14px 10px; display:flex; flex-direction:column; gap:4px; overflow:auto; }
       .oal-rail-item { text-align:left; border:1px solid transparent; background:transparent; color:var(--dsw-alias-label-primary); border-radius:9px; padding:9px 10px; cursor:pointer; }
       .oal-rail-item:hover { background:var(--dsw-alias-bg-layer-2); }
-      .oal-rail-item.oal-active { background:var(--dsw-alias-bg-layer-2); border-color:var(--dsw-alias-border-l1); }
+      .oal-rail-item.oal-active { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, var(--dsw-alias-bg-layer-1)); border-color:color-mix(in srgb, var(--dsw-alias-brand-primary) 34%, var(--dsw-alias-border-l1)); color:var(--dsw-alias-brand-primary); font-weight:650; box-shadow:inset 3px 0 0 var(--dsw-alias-brand-primary); }
+      .oal-rail-item:focus-visible, .oal-rail-item.oal-active:focus-visible { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, var(--dsw-alias-bg-layer-1)); }
       .oal-rail-label { display:block; font-weight:600; font-size:13px; }
       .oal-rail-q { display:block; color:var(--dsw-alias-label-secondary); font-size:11px; margin-top:3px; line-height:1.35; }
       .oal-main { overflow:auto; padding:18px 24px 48px; min-width:0; }
@@ -1677,6 +2514,105 @@ window.__ModuleLoader__.load({
         .oal-band { grid-template-columns:1fr; gap:8px; }
         .oal-band-head { align-items:center; }
       }
+      .oal-view-head h2 { margin:0; font-size:17px; font-weight:650; }
+      .oal-view-head .oal-note { margin:2px 0 0; }
+      .oal-hyp-grid { display:grid; grid-template-columns:minmax(300px,0.9fr) minmax(0,1.1fr); gap:12px; }
+      .oal-hyp-form { border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-layer-1); padding:13px; display:flex; flex-direction:column; gap:7px; }
+      .oal-hyp-field { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--dsw-alias-label-secondary); }
+      .oal-hyp-field input, .oal-hyp-field select { border:1px solid var(--dsw-alias-border-l1); border-radius:8px; padding:6px 8px; font-size:12.5px; background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+      .oal-hyp-chips { display:flex; flex-wrap:wrap; gap:5px; margin:2px 0 4px; }
+      .oal-hyp-chip { cursor:pointer; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); font:inherit; }
+      .oal-hyp-chip[aria-pressed="true"] { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, var(--dsw-alias-bg-layer-1)); font-weight:600; }
+      .oal-hyp-actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+      .oal-hyp-results { display:flex; flex-direction:column; gap:10px; min-width:0; }
+      .oal-hyp-card { border:1px solid var(--dsw-alias-border-l1); border-left:3px solid var(--dsw-alias-brand-primary); border-radius:10px; background:var(--dsw-alias-bg-layer-1); padding:12px; display:flex; flex-direction:column; gap:7px; }
+      .oal-hyp-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .oal-hyp-items { margin:0; padding-left:16px; display:flex; flex-direction:column; gap:4px; font-size:12px; line-height:1.5; color:var(--dsw-alias-label-secondary); }
+      .oal-hyp-items li[data-severity="bad"] { color:var(--dsw-alias-state-error-primary); }
+      .oal-hyp-items li[data-severity="warn"] { color:var(--dsw-alias-state-warn-primary); }
+      .oal-node-hypothesis { border-style:dashed; border-color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-layer-1)); }
+      .oal-edge-line-hypothesis { stroke:var(--dsw-alias-brand-primary); stroke-dasharray:4 4; }
+      .oal-node-keyfocus { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }
+      .oal-edge-keyfocus { stroke-width:3.6; }
+      .oal-stack:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; border-radius:12px; }
+      .oal-stack-keyhint { margin-top:6px; font-size:11px; color:var(--dsw-alias-label-secondary); }
+      .oal-stack-actions { display:flex; gap:6px; flex-wrap:wrap; }
+      .oal-edge-svg { pointer-events:auto; }
+      .oal-edge-svg .oal-edge-line { pointer-events:none; }
+      .oal-edge-hit { fill:none; stroke:transparent; stroke-width:14; pointer-events:stroke; cursor:pointer; }
+      .oal-edge-selected { stroke-width:3.8; stroke:var(--dsw-alias-brand-primary); }
+      .oal-edge-hover { stroke-width:2.8; }
+      .oal-edge-related { stroke-width:2.6; }
+      .oal-edge-label { font-size:9.5px; fill:var(--dsw-alias-label-secondary); paint-order:stroke; stroke:var(--dsw-alias-bg-base); stroke-width:2px; pointer-events:none; }
+      .oal-edge-label, .oal-edge-fault-label { pointer-events:none; }
+      .oal-node-related { border-color:color-mix(in srgb, var(--dsw-alias-brand-primary) 45%, var(--dsw-alias-border-l1)); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1)); }
+      .oal-node-selected { border:2px solid var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 17%, var(--dsw-alias-bg-layer-1)); box-shadow:0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, transparent), 0 2px 10px color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent); }
+      .oal-node-selected:hover { border-color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 19%, var(--dsw-alias-bg-layer-1)); }
+      .oal-node:focus-visible { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1)); border-color:var(--dsw-alias-brand-primary); }
+      .oal-selected-flag { display:inline-flex; align-items:center; border-radius:999px; padding:1px 7px; font-size:10px; font-weight:700; color:#fff; background:var(--dsw-alias-brand-primary); }
+      .oal-edge-textbutton { display:grid; grid-template-columns:auto auto auto auto minmax(0,1fr); align-items:center; gap:6px; width:100%; text-align:left; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); border-radius:8px; padding:7px 9px; cursor:pointer; font:inherit; }
+      .oal-edge-textbutton:hover { border-color:var(--dsw-alias-border-l2); }
+      .oal-edge-textbutton:active, .oal-edge-textrow-selected { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, var(--dsw-alias-bg-layer-1)); border-color:var(--dsw-alias-brand-primary); }
+      .oal-edge-textrow-selected .oal-edge-textlabel { color:var(--dsw-alias-label-primary); }
+      .oal-edge-arrow { color:var(--dsw-alias-label-secondary); }
+      .oal-edge-textlabel { color:var(--dsw-alias-label-secondary); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .oal-link-button { border:0; background:transparent; padding:0; cursor:pointer; font:inherit; }
+      .oal-faults { margin:0; padding-left:17px; display:flex; flex-direction:column; gap:6px; font-size:12px; line-height:1.5; }
+      .oal-edge-fault { stroke-width:3; }
+      .oal-edge-dim { opacity:.12; }
+      .oal-edge-fault-label { font-size:10px; font-weight:600; fill:var(--dsw-alias-state-warn-primary); paint-order:stroke; stroke:var(--dsw-alias-bg-layer-1); stroke-width:2px; }
+      .oal-node-dim { opacity:.22; }
+      .oal-scope-head { display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1.3fr); gap:12px; }
+      .oal-subject-card { border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-layer-1); padding:14px; display:flex; flex-direction:column; gap:4px; }
+      .oal-subject-kicker { font-size:11px; color:var(--dsw-alias-label-secondary); }
+      .oal-subject-name { font-size:20px; font-weight:650; letter-spacing:.01em; }
+      .oal-subject-note { font-size:12px; color:var(--dsw-alias-label-secondary); line-height:1.55; }
+      .oal-scope-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+      .oal-scope-stat { border:1px solid var(--dsw-alias-border-l1); border-radius:10px; background:var(--dsw-alias-bg-layer-1); padding:10px 12px; display:flex; flex-direction:column; gap:2px; }
+      .oal-scope-stat b { font-size:19px; font-weight:650; line-height:1.2; }
+      .oal-scope-stat span { font-size:11px; color:var(--dsw-alias-label-secondary); }
+      .oal-scope-stat[data-tone="warn"] b { color:var(--dsw-alias-state-warn-primary); }
+      .oal-scope-stat[data-tone="bad"] b { color:var(--dsw-alias-state-error-primary); }
+      .oal-scope-stat[data-tone="ok"] b { color:var(--dsw-alias-state-success-primary); }
+      .oal-priorities { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+      .oal-priority { text-align:left; border:1px solid var(--dsw-alias-border-l1); border-left:3px solid var(--dsw-alias-border-l2); border-radius:10px; background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); padding:9px 11px; cursor:pointer; display:flex; flex-direction:column; gap:3px; }
+      .oal-priority:hover { border-color:var(--dsw-alias-border-l2); }
+      .oal-priority[data-tone="bad"] { border-left-color:var(--dsw-alias-state-error-primary); }
+      .oal-priority[data-tone="warn"] { border-left-color:var(--dsw-alias-state-warn-primary); }
+      .oal-priority[data-tone="ok"] { border-left-color:var(--dsw-alias-state-success-primary); }
+      .oal-priority strong { font-size:12px; line-height:1.45; }
+      .oal-coverage { display:flex; flex-direction:column; gap:8px; }
+      .oal-meter { height:8px; border-radius:999px; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l1); overflow:hidden; }
+      .oal-meter-fill { height:100%; background:var(--dsw-alias-state-success-primary); }
+      .oal-src-chips { display:flex; flex-wrap:wrap; gap:5px; }
+      .oal-src-chip { cursor:pointer; }
+      .oal-src-chip[data-status="stale"] { color:var(--dsw-alias-state-warn-primary); }
+      .oal-src-chip[data-status="expired"], .oal-src-chip[data-status="unavailable"] { color:var(--dsw-alias-state-error-primary); }
+      .oal-door-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:10px; }
+      .oal-door { border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-layer-1); padding:13px; display:flex; flex-direction:column; gap:7px; }
+      .oal-door-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+      .oal-door-head strong { font-size:13px; }
+      .oal-door-list { margin:0; padding-left:17px; display:flex; flex-direction:column; gap:3px; font-size:12px; line-height:1.5; }
+      .oal-quotes { margin:0; padding-left:16px; display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--dsw-alias-label-secondary); line-height:1.5; }
+      .oal-outside-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+      .oal-outside { border:1px dashed var(--dsw-alias-state-error-primary); border-radius:10px; padding:11px; background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 6%, transparent); display:flex; flex-direction:column; gap:5px; }
+      .oal-outside-head { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+      .oal-outside-head strong { font-size:12px; }
+      .oal-rules { margin:0; padding-left:17px; display:flex; flex-direction:column; gap:6px; font-size:12px; line-height:1.55; }
+      .oal-perm-head { display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr); gap:12px; }
+      .oal-perm-evidence { border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-layer-1); padding:13px; }
+      .oal-gap-button { text-align:left; color:var(--dsw-alias-label-primary); font:inherit; cursor:pointer; }
+      .oal-gap-button:hover { border-color:var(--dsw-alias-border-l2); }
+      @media (max-width: 1200px) {
+        .oal-priorities { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .oal-scope-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .oal-outside-grid { grid-template-columns:1fr; }
+      }
+      @media (max-width: 900px) {
+        .oal-scope-head, .oal-perm-head, .oal-hyp-grid { grid-template-columns:1fr; }
+        .oal-priorities { grid-template-columns:1fr; }
+        .oal-door-grid { grid-template-columns:1fr; }
+      }
       @media (prefers-reduced-motion: reduce) {
         .oal-node, .oal-node:hover { transform:none; }
       }
@@ -1704,6 +2640,10 @@ window.__ModuleLoader__.load({
         timeText,
         ageText,
         pct,
+        nextReplayPollMs,
+        replayNotice,
+        shouldFetchPrDetail,
+        mergePrDetail,
         displayState,
         displayText,
         nodeDisplay,
@@ -1721,7 +2661,22 @@ window.__ModuleLoader__.load({
         railKeyTarget,
         validEdges,
         edgeGeometry,
+        edgeSelectionOf,
+        stackKeyTarget,
+        layoutEdgeLabels,
         summaryChips,
+        buildScope,
+        analyzeFaults,
+        priorityItems,
+        computeImpact,
+        buildHypothesisModel,
+        approvalLabel,
+        HYPOTHESIS_ROLE,
+        HYPOTHESIS_TYPES,
+        NEEDS,
+        PERMISSIONS_ROLE,
+        BOUNDARY,
+        truncateText,
         attentionRail,
         withGhostSlots,
         buildGlobalModel,

@@ -1,0 +1,166 @@
+/**
+ * Build the permission-boundary snapshot and embed it into the browser bundle.
+ *
+ *   node scripts/build-boundary.mjs            # verify quotes, refresh snapshot, inject into client.js
+ *   node scripts/build-boundary.mjs --check    # exit 1 if the docs or the embedded copy drifted
+ *
+ * The script reads the three policy documents from the ops checkout, verifies
+ * that every quote in `lib/boundary.mjs` is still present verbatim, records each
+ * document's SHA-256 and mtime, and writes:
+ *   - lib/boundary.generated.mjs  (machine-readable snapshot for tests/host use)
+ *   - the BOUNDARY constant between the markers in client.js
+ *
+ * Nothing here modifies the policy documents; this is a read-only build step.
+ */
+import { readFile, stat, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { BOUNDARY_MODEL, DOC_PATHS } from '../lib/boundary.mjs'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const root = join(here, '..')
+const repoRoot = process.env.DSH_ARCH_LENS_REPO_PATH || '/workspace/ainativeorg-dev'
+const check = process.argv.includes('--check')
+
+const generatedPath = join(root, 'lib', 'boundary.generated.mjs')
+const clientPath = join(root, 'client.js')
+
+async function readDocsWithStat() {
+  const docs = []
+  for (const [key, relPath] of Object.entries(DOC_PATHS)) {
+    const path = join(repoRoot, relPath)
+    try {
+      const [bytes, info] = await Promise.all([readFile(path), stat(path)])
+      docs.push({
+        key,
+        path: relPath,
+        sha256: createHash('sha256').update(bytes).digest('hex'),
+        mtime: new Date(info.mtimeMs).toISOString(),
+        status: 'fresh',
+      })
+    } catch (error) {
+      docs.push({ key, path: relPath, sha256: null, mtime: null, status: 'unavailable', error: String(error?.message ?? error) })
+    }
+  }
+  return docs
+}
+
+function quoteIndex(docs) {
+  return new Map(docs.filter((doc) => doc.status === 'fresh').map((doc) => [doc.key, doc]))
+}
+
+const readTextCache = new Map()
+async function docText(key) {
+  if (!readTextCache.has(key)) {
+    const relPath = DOC_PATHS[key]
+    readTextCache.set(key, await readFile(join(repoRoot, relPath), 'utf8'))
+  }
+  return readTextCache.get(key)
+}
+
+const issues = []
+async function verifyEntry(entry, docsById) {
+  if (!entry || entry.doc == null) return { ...entry, verified: true, impl: true }
+  const doc = docsById.get(entry.doc)
+  if (!doc) {
+    issues.push(`missing doc "${entry.doc}" for quote: ${entry.quote ?? entry.text ?? entry.label}`)
+    return { ...entry, verified: false }
+  }
+  const text = await docText(entry.doc)
+  const found = text.includes(entry.quote)
+  if (!found) issues.push(`quote not found in ${DOC_PATHS[entry.doc]}: ${entry.quote}`)
+  return { ...entry, verified: found }
+}
+
+async function buildSnapshot() {
+  const docs = await readDocsWithStat()
+  const byId = quoteIndex(docs)
+  const doors = []
+  for (const door of BOUNDARY_MODEL.doors) {
+    const claims = []
+    for (const claim of door.claims ?? []) claims.push(await verifyEntry(claim, byId))
+    const evidence = []
+    for (const item of door.evidence ?? []) evidence.push(await verifyEntry(item, byId))
+    doors.push({ ...door, claims, evidence })
+  }
+  const outside = []
+  for (const item of BOUNDARY_MODEL.outside) {
+    const evidence = []
+    for (const entry of item.evidence ?? []) evidence.push(await verifyEntry(entry, byId))
+    outside.push({ ...item, evidence })
+  }
+  const rules = []
+  for (const rule of BOUNDARY_MODEL.rules) rules.push(await verifyEntry(rule, byId))
+
+  const latestMtime = docs
+    .map((doc) => doc.mtime)
+    .filter(Boolean)
+    .sort()
+    .at(-1) ?? null
+
+  return {
+    version: BOUNDARY_MODEL.version,
+    snapshotAt: latestMtime,
+    sourceRoot: repoRoot,
+    docs,
+    wall: BOUNDARY_MODEL.wall,
+    doors,
+    outside,
+    rules,
+  }
+}
+
+function embed(snapshot) {
+  const json = JSON.stringify(snapshot)
+  return `    /* BOUNDARY:START */\n    const BOUNDARY = ${json}\n    /* BOUNDARY:END */`
+}
+
+function extractEmbedded(clientSource) {
+  const match = clientSource.match(/\/\* BOUNDARY:START \*\/([\s\S]*?)\/\* BOUNDARY:END \*\//)
+  if (!match) throw new Error('client.js is missing the BOUNDARY markers')
+  const constMatch = match[1].match(/const BOUNDARY = ([\s\S]*?)\n/)
+  if (!constMatch) throw new Error('client.js BOUNDARY block is missing the constant')
+  return JSON.parse(constMatch[1].trim().replace(/;$/, ''))
+}
+
+async function main() {
+  const snapshot = await buildSnapshot()
+  const clientSource = await readFile(clientPath, 'utf8')
+  const markerRe = /\/\* BOUNDARY:START \*\/[\s\S]*?\/\* BOUNDARY:END \*\//
+  if (!markerRe.test(clientSource)) throw new Error('client.js is missing the BOUNDARY markers')
+  const nextClient = clientSource.replace(markerRe, embed(snapshot))
+  const generated = `/**\n * Generated by scripts/build-boundary.mjs — do not edit by hand.\n * Rules snapshot: ${snapshot.snapshotAt}; documents: ${snapshot.docs.map((doc) => `${doc.path} sha256:${String(doc.sha256 ?? 'missing').slice(0, 16)}`).join(', ')}\n */\nexport const BOUNDARY_SNAPSHOT = ${JSON.stringify(snapshot, null, 2)}\n`
+
+  if (check) {
+    let embedded
+    try {
+      embedded = extractEmbedded(clientSource)
+    } catch (error) {
+      console.error(`[boundary] ${error.message}`)
+      process.exit(1)
+    }
+    const drift = JSON.stringify(embedded) !== JSON.stringify(snapshot)
+    const unavailable = snapshot.docs.some((doc) => doc.status !== 'fresh')
+    const failed = issues.length > 0 || (drift && !unavailable)
+    if (issues.length) console.error(`[boundary] quote drift:\n  - ${issues.join('\n  - ')}`)
+    if (drift) console.error('[boundary] embedded snapshot differs from the current documents')
+    if (unavailable) console.warn('[boundary] some documents are unavailable; skipping drift comparison for them')
+    if (failed) process.exit(1)
+    console.log('[boundary] check OK')
+    return
+  }
+
+  if (issues.length) {
+    console.error(`[boundary] quote drift, refusing to build:\n  - ${issues.join('\n  - ')}`)
+    process.exit(1)
+  }
+  await writeFile(generatedPath, generated)
+  await writeFile(clientPath, nextClient)
+  console.log(`[boundary] wrote ${generatedPath} and embedded into client.js (${snapshot.doors.length} doors, ${snapshot.outside.length} outside, ${snapshot.rules.length} rules)`)
+}
+
+main().catch((error) => {
+  console.error(`[boundary] ${error?.stack ?? error}`)
+  process.exit(1)
+})

@@ -1,9 +1,9 @@
 {
   "name": "dsh-plugin-orgdev-arch-lens",
-  "version": "0.2.0-rc.1",
+  "version": "0.3.0-rc.1",
   "private": true,
   "type": "module",
-  "description": "orgdev DEV 架构透镜：全局与角色视角、问题链证据下钻、来源/新鲜度/缺失标注、只读快照对比。",
+  "description": "orgdev 架构透镜：以 winston003 为主体的范围台账、权限边界页、角色视角、问题链证据下钻与只读快照对比。",
   "license": "MIT",
   "main": "index.js",
   "exports": {
@@ -24,7 +24,7 @@
     "README.md"
   ],
   "scripts": {
-    "test": "node --test test/model.test.mjs test/snapshots.test.mjs test/collect.test.mjs test/host.test.mjs test/client.test.mjs test/ui-contract.test.mjs test/evidence-state.test.mjs"
+    "test": "node --test test/model.test.mjs test/snapshots.test.mjs test/collect.test.mjs test/host.test.mjs test/client.test.mjs test/ui-contract.test.mjs test/evidence-state.test.mjs test/analysis.test.mjs test/boundary.test.mjs"
   },
   "dsh": {
     "bundle": {

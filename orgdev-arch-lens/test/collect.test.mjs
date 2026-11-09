@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildEnvelope, parseMarkdownSections, parseSkill, gitState, defaultRepoPath } from '../lib/collect.mjs'
+import { buildEnvelope, DEFAULT_CONFIG, defaultRepoPath, enrichEnvelopeWithPrDetail, gitState, parseMarkdownSections, parseSkill, resolveEnvironment } from '../lib/collect.mjs'
 
 const AT = '2026-11-08T00:00:00.000Z'
 
@@ -136,38 +136,126 @@ test('skill frontmatter is parsed without executing it', () => {
   assert.deepEqual(meta, { name: 'orgdev', description: '本地或 DEV 内的 orgdev 运维入口' })
 })
 
-test('gitState: returns unknown safely on null, undefined or unavailable data', () => {
-  assert.equal(gitState(null).status, 'unknown')
-  assert.equal(gitState(undefined).status, 'unknown')
-  assert.equal(gitState({ status: 'unavailable', data: null }).status, 'unknown')
-  assert.equal(gitState({ status: 'unavailable', data: null }).note, 'git 源不可用（unavailable）；不推断源码态')
-  assert.equal(gitState({ data: {} }).status, 'unknown')
-
-  const verified = gitState({ data: { branch: 'main', headShort: '1234567', dirtyCount: 0 }, collectedAt: '2026-11-09' })
-  assert.equal(verified.status, 'verified')
-  assert.equal(verified.value, 'main@1234567')
-})
-
-test('buildEnvelope: tolerates unavailable git source without throwing null branch error', () => {
-  const sources = fixtureSources().map((s) => (s.id === 'git'
-    ? { ...s, status: 'unavailable', data: null, summary: '无法读取本地 Git 仓库' }
-    : s))
-  const env = buildEnvelope({ config: { repoSlug: 'ln9527/ainativeorg-dev', repoPath: '/nonexistent/path' }, sources })
-  assert.ok(env)
-  assert.ok(env.components.length > 0)
-  for (const comp of env.components) {
-    assert.equal(comp.state.source.status, 'unknown')
+test('on-demand PR detail enriches the PR and re-ranks its linked issues', () => {
+  const envelope = {
+    issues: [
+      { number: 15, linkedPrs: [36], components: [], componentDetails: [] },
+      { number: 16, linkedPrs: [40], components: [], componentDetails: [] },
+    ],
+    prs: [
+      { number: 36, title: 'gateway picker', state: 'open', detailStatus: 'not-fetched', files: [], components: [], fileComponents: [] },
+      { number: 40, title: 'unrelated', state: 'open', detailStatus: 'not-fetched', files: [], components: [], fileComponents: [] },
+    ],
   }
+  const enriched = enrichEnvelopeWithPrDetail(envelope, {
+    number: 36,
+    files: [{ path: 'gateway/server/route.mjs' }, { path: 'gateway/server/route.mjs' }, { path: 'docs/readme.md' }],
+    headRefOid: 'sha123',
+    mergeCommit: null,
+    state: 'OPEN',
+    body: 'verified: node deploy/inspect-stack.mjs',
+  })
+  assert.ok(enriched, 'known PR number must enrich')
+  assert.equal(enriched.pr.detailStatus, 'ok')
+  assert.deepEqual([...enriched.pr.files], ['gateway/server/route.mjs', 'gateway/server/route.mjs', 'docs/readme.md'])
+  assert.deepEqual([...enriched.pr.components], ['gateway', 'docs'], 'the PR carries every changed-path component')
+  assert.equal(enriched.pr.headRefOid, 'sha123')
+  assert.deepEqual([...enriched.issues.map((issue) => issue.number)], [15], 'only linked issues are patched')
+  assert.deepEqual([...enriched.issues[0].components], ['gateway'])
+  assert.equal(enriched.envelope.prs.find((pr) => pr.number === 40).detailStatus, 'not-fetched', 'other PRs untouched')
+  assert.equal(enrichEnvelopeWithPrDetail(envelope, { number: 999, files: [] }), null, 'unknown PR is not invented')
 })
 
-test('defaultRepoPath: respects DSH_ARCH_LENS_REPO_PATH environment variable override', () => {
-  const oldEnv = process.env.DSH_ARCH_LENS_REPO_PATH
+test('environment knobs default to this deployment and accept overrides', () => {
+  const saved = {
+    DSH_HOME: process.env.DSH_HOME,
+    DSH_PROFILE: process.env.DSH_PROFILE,
+    DSH_PROFILE_DIR: process.env.DSH_PROFILE_DIR,
+    DSH_WEB_URL: process.env.DSH_WEB_URL,
+    DSH_ROOT: process.env.DSH_ROOT,
+  }
+  process.env.DSH_HOME = '/tmp/dsh-home'
+  delete process.env.DSH_PROFILE
+  delete process.env.DSH_PROFILE_DIR
+  delete process.env.DSH_ROOT
+  process.env.DSH_WEB_URL = 'http://127.0.0.1:9999'
   try {
-    process.env.DSH_ARCH_LENS_REPO_PATH = '/custom/env/repo'
-    assert.equal(defaultRepoPath(), '/custom/env/repo')
+    const env = resolveEnvironment({})
+    assert.equal(env.dshHome, '/tmp/dsh-home')
+    assert.equal(env.profileName, 'webnative')
+    assert.equal(env.profileDir, '/tmp/dsh-home/profiles/webnative')
+    assert.equal(env.opsClientDir, '/opt/orgdev-ops-client')
+    assert.equal(env.budgetGrantPath, '/run/orgdev-budget/grant.json')
+    assert.equal(env.healthUrl, 'http://127.0.0.1:9999')
+    assert.deepEqual([...env.workAccounts], ['winston003', 'demo-director', 'demo-a', 'demo-b'])
+    assert.deepEqual([...env.skillDirs], ['/tmp/dsh-home/skills', '/opt/dsh/node_modules/@deepseek-ai/dsh-agent-preset/skills'])
+
+    const other = resolveEnvironment({
+      dshHome: '/srv/native-dsh',
+      profileName: 'web',
+      opsClientDir: '/opt/other-ops',
+      budgetGrantPath: '/run/other/grant.json',
+      workAccounts: ['alice'],
+      healthUrl: 'http://127.0.0.1:8080',
+      skillDirs: ['/skills/account'],
+    })
+    assert.equal(other.profileDir, '/srv/native-dsh/profiles/web')
+    assert.equal(other.opsClientDir, '/opt/other-ops')
+    assert.equal(other.budgetGrantPath, '/run/other/grant.json')
+    assert.deepEqual([...other.workAccounts], ['alice'])
+    assert.deepEqual([...other.skillDirs], ['/skills/account'])
+    assert.equal(other.healthUrl, 'http://127.0.0.1:8080')
+
+    // An explicit empty allowlist means "no account filter" for other deployments.
+    assert.deepEqual([...resolveEnvironment({ workAccounts: [] }).workAccounts], [])
   } finally {
-    if (oldEnv === undefined) delete process.env.DSH_ARCH_LENS_REPO_PATH
-    else process.env.DSH_ARCH_LENS_REPO_PATH = oldEnv
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
   }
 })
 
+test('gitState keeps an unavailable checkout as unknown instead of throwing', () => {
+  const verified = gitState({ status: 'fresh', collectedAt: AT, data: { branch: 'main', headShort: 'abc1234', dirtyCount: 3 } })
+  assert.equal(verified.status, 'verified')
+  assert.equal(verified.value, 'main@abc1234')
+  assert.match(verified.note, /3 项/)
+  // The reported crash: a source row exists but its data never loaded.
+  for (const broken of [null, undefined, { status: 'unavailable', data: null }, { status: 'unavailable', data: {} }]) {
+    const state = gitState(broken)
+    assert.equal(state.status, 'unknown', 'no fabricated source state')
+    assert.equal(state.value, null)
+    assert.ok(!/verified/.test(state.note))
+  }
+})
+
+test('a missing checkout no longer breaks the whole envelope (regression)', () => {
+  const sources = fixtureSources().map((source) => (source.id === 'git'
+    ? { ...source, status: 'unavailable', data: null, error: 'git checkout not found' }
+    : source))
+  const envelope = buildEnvelope({ config: DEFAULT_CONFIG, ctx: null, sources, now: Date.parse(AT) })
+  const components = envelope.components ?? []
+  assert.ok(components.length > 0, 'components still build from the remaining sources')
+  for (const component of components) {
+    assert.equal(component.state.source.status, 'unknown', 'source row reads unknown, not verified')
+    assert.match(component.state.source.note, /git 源不可用/)
+  }
+  assert.equal(envelope.sources.find((source) => source.id === 'git').status, 'unavailable')
+})
+
+test('repo path honours the explicit override, env var, then a directory probe', () => {
+  const saved = process.env.DSH_ARCH_LENS_REPO_PATH
+  try {
+    process.env.DSH_ARCH_LENS_REPO_PATH = '/tmp/explicit-repo'
+    assert.equal(resolveEnvironment({}).repoPath, '/tmp/explicit-repo')
+    assert.equal(resolveEnvironment({ repoPath: '/config/repo' }).repoPath, '/config/repo', 'plugin config wins over env')
+    delete process.env.DSH_ARCH_LENS_REPO_PATH
+    // The probe returns the first existing candidate; this workstation has the container path.
+    assert.ok(typeof defaultRepoPath() === 'string' && defaultRepoPath().length > 0)
+    assert.equal(resolveEnvironment({}).repoPath, defaultRepoPath())
+  } finally {
+    if (saved === undefined) delete process.env.DSH_ARCH_LENS_REPO_PATH
+    else process.env.DSH_ARCH_LENS_REPO_PATH = saved
+  }
+})
