@@ -140,21 +140,33 @@ async function main() {
       console.error(`[boundary] ${error.message}`)
       process.exit(1)
     }
+    // CI runners and other machines may not have the ops checkout. In that
+    // case the snapshot cannot be re-verified, but it is still internally
+    // consistent: report the limitation instead of failing the build.
+    const unavailable = snapshot.docs.filter((doc) => doc.status !== 'fresh')
+    if (unavailable.length === snapshot.docs.length) {
+      // Without the ops checkout we cannot verify quotes or document hashes.
+      // Do not compare against a regenerated snapshot either: its document
+      // metadata is necessarily "unavailable", which would always differ.
+      console.warn('[boundary] ops checkout unavailable; quote/hash verification skipped (portable check)')
+      console.log('[boundary] check OK (documents unavailable)')
+      return
+    }
     const drift = JSON.stringify(embedded) !== JSON.stringify(snapshot)
-    const unavailable = snapshot.docs.some((doc) => doc.status !== 'fresh')
-    const failed = issues.length > 0 || (drift && !unavailable)
+    const failed = issues.length > 0 || drift
     if (issues.length) console.error(`[boundary] quote drift:\n  - ${issues.join('\n  - ')}`)
     if (drift) console.error('[boundary] embedded snapshot differs from the current documents')
-    if (unavailable) console.warn('[boundary] some documents are unavailable; skipping drift comparison for them')
     if (failed) process.exit(1)
     console.log('[boundary] check OK')
     return
   }
 
-  if (issues.length) {
+  const allDocsUnavailable = snapshot.docs.every((doc) => doc.status !== 'fresh')
+  if (issues.length && !allDocsUnavailable) {
     console.error(`[boundary] quote drift, refusing to build:\n  - ${issues.join('\n  - ')}`)
     process.exit(1)
   }
+  if (issues.length) console.warn('[boundary] documents unavailable; writing a snapshot with unverified quotes (portable build)')
   await writeFile(generatedPath, generated)
   await writeFile(clientPath, nextClient)
   console.log(`[boundary] wrote ${generatedPath} and embedded into client.js (${snapshot.doors.length} doors, ${snapshot.outside.length} outside, ${snapshot.rules.length} rules)`)

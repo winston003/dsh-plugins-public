@@ -20,6 +20,7 @@ import { BOUNDARY_MODEL, DOC_PATHS } from '../lib/boundary.mjs'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..')
 const snapshot = BOUNDARY_SNAPSHOT
+const repoAvailable = existsSync(join(snapshot.sourceRoot, DOC_PATHS.account))
 const docTexts = {}
 
 async function loadDoc(key) {
@@ -42,6 +43,10 @@ test('snapshot carries the declared doors, outside volumes and rules', () => {
 
 test('documents are readable and their hashes match the snapshot', async (t) => {
   assert.equal(snapshot.docs.length, 3)
+  if (!repoAvailable) {
+    t.skip(`ops checkout not available at ${snapshot.sourceRoot}; portable snapshot only`)
+    return
+  }
   for (const doc of snapshot.docs) {
     assert.equal(doc.status, 'fresh', `${doc.key} document must be readable`)
     assert.match(doc.sha256, /^[a-f0-9]{64}$/)
@@ -59,6 +64,10 @@ test('documents are readable and their hashes match the snapshot', async (t) => 
 })
 
 test('every quoted claim still appears verbatim in its document', async (t) => {
+  if (!repoAvailable) {
+    t.skip(`ops checkout not available at ${snapshot.sourceRoot}; portable snapshot only`)
+    return
+  }
   const entries = [
     ...snapshot.doors.flatMap((door) => [...door.claims, ...door.evidence]),
     ...snapshot.outside.flatMap((item) => item.evidence),
