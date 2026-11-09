@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f5f5ef" />
+  <title>Agent 大楼 · 3D 可视化 Agent 模式</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./review.css" />
+</head>
+<body>
+<div id="app" class="app view-campus">
+  <canvas id="world" aria-label="可交互的 Agent 3D 园区"></canvas>
+  <div class="ambient-light" aria-hidden="true"></div>
+  <div id="world-labels" class="world-labels"></div>
+  <header class="brand glass" id="campus-brand">
+    <div class="brand-mark">⌑</div>
+    <div class="brand-name"><strong>我的 Agent 工作台</strong><span>AGENT TOWER · 工作现场与评阅入口</span></div>
+  </header>
+  <section class="campus-kpis glass" id="campus-kpis" aria-label="园区运行数据">
+    <div><small>大楼</small><b>30</b></div><div><small>会话</small><b>141</b></div><div><small>运行</small><b class="good">0</b></div><div><small>工具</small><b>0</b></div><div><small>交付物</small><b>350</b></div><div><small>错误</small><b>0</b></div>
+  </section>
+  <nav class="toolbar glass" id="campus-toolbar" aria-label="园区控制">
+    <button id="theme-btn" title="切换昼夜主题"><span id="theme-dot" class="sun-dot"></span><span id="theme-text">浅色</span></button>
+    <button id="report-btn" title="查看日报">日报</button>
+    <button id="pause-btn" title="暂停或恢复场景动画">Ⅱ</button>
+  </nav>
+  <section class="camera-control glass" id="camera-control" aria-label="视角控制">
+    <div class="camera-head"><strong>视角</strong><button id="camera-toggle" type="button" aria-expanded="true" aria-controls="camera-controls" title="收起视角控制">⌄</button></div>
+    <div id="camera-controls">
+      <div class="camera-pad" role="group" aria-label="旋转视角">
+        <button class="camera-up" type="button" data-camera="up" aria-label="视角向上倾斜" title="向上倾斜">▲</button>
+        <button class="camera-left" type="button" data-camera="left" aria-label="视角向左旋转" title="向左旋转">◀</button>
+        <button class="camera-reset" id="reset-btn" type="button" aria-label="恢复当前视图的默认视角" title="恢复默认视角">↺</button>
+        <button class="camera-right" type="button" data-camera="right" aria-label="视角向右旋转" title="向右旋转">▶</button>
+        <button class="camera-down" type="button" data-camera="down" aria-label="视角向下倾斜" title="向下倾斜">▼</button>
+      </div>
+      <div class="camera-zoom"><button type="button" data-camera="out" aria-label="缩小" title="缩小">−</button><span>缩放</span><button type="button" data-camera="in" aria-label="放大" title="放大">＋</button></div>
+      <div class="camera-note" id="camera-note" role="status">自动记住视角</div>
+    </div>
+  </section>
+  <div id="floor-heading" class="floor-heading glass hidden">
+    <div class="floor-h-row"><button class="back-link" id="back-btn">← 返回大楼</button><span class="subdued">● 空闲</span><span class="floor-index" id="floor-index">F1</span><button class="floor-health" id="floor-health">● 健身房</button></div>
+    <h1><span class="crown">♛</span> <span id="floor-title">tower-workbench</span></h1>
+    <details class="floor-details"><summary>楼层详情</summary>
+    <p class="floor-path" id="floor-path">~/workspace/dsh-personal-agent</p>
+    <p class="floor-meta"><span class="vertical-stick"></span> 会话工位 · 点小人看身份与边界 · 散座 <span id="floor-seat-count">—</span></p>
+    <div class="floor-kpis"><div><small>登记会话</small><strong id="stat-session">—</strong></div><div><small>运行</small><strong class="good">0</strong></div><div><small>工具</small><strong>0</strong></div><div><small>错误</small><strong>0</strong></div><div><small>TOKEN</small><strong>—</strong></div><div><small>交付物</small><strong id="stat-artifacts">—</strong></div><div><small>平均耗时</small><strong>—</strong></div><div><small>最近活跃</small><strong>—</strong></div></div>
+    </details>
+  </div>
+  <button class="floors-session glass hidden" id="sessions-btn">楼层会话 ›</button>
+  <div id="floor-pills" class="floor-pills hidden"></div>
+  <aside class="activity glass hidden" id="activity-card">
+    <div class="section-head"><strong><i class="green-dot"></i> 实时动态</strong><span>真实回执　⌄</span></div>
+    <div class="activity-row"><span>—</span><span class="floor-pill-tag">F1</span><span class="small-pill">● 其他</span><span id="activity-text">进入楼层后显示最新真实动态</span></div>
+  </aside>
+  <aside class="artifacts glass hidden" id="artifacts-card">
+    <div class="section-head"><strong><i class="green-dot"></i> 交付物 <span id="artifact-count">37 个</span></strong><button id="library-btn" class="small-outline">图书馆 ›</button></div>
+    <div class="artifact-search"><input id="artifact-filter" type="search" placeholder="搜索交付物 / PDF 文件…" aria-label="搜索交付物" /></div>
+    <div id="artifact-list" class="artifact-list"></div>
+  </aside>
+  <aside class="minimap glass" id="minimap">
+    <div class="mini-head"><strong>小区地图</strong><button id="mini-collapse" title="收起/展开小地图">⌄</button></div>
+    <div class="mini-map-body" id="mini-map-body"><div class="mini-park"><span>●</span></div><div class="mini-campus"><span>园区</span><div class="mini-buildings"><button type="button" data-building="a" aria-label="查看 A 座">A</button><button type="button" data-building="b" aria-label="查看 B 座">B</button><button type="button" data-building="c" aria-label="查看 C 座">C</button></div></div><div class="mini-leisure"><span>☼</span></div><div class="mini-road-x"></div><div class="mini-road-y"></div><div class="mini-expand" aria-label="预留区域"></div></div>
+    <div class="mini-tip">点击 A、B、C 查看楼宇</div>
+  </aside>
+  <div class="control-tip" id="control-tip">小区全图 · 拖动旋转 · 滚轮缩放 · 点击楼宇或设施查看</div>
+  <div class="bottom-right"><button id="mascot-btn" class="mascot" aria-label="打开待评阅事项" aria-expanded="false" title="待评阅事项">🐱<span>1</span></button></div>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="overlay" class="overlay hidden" role="presentation"><div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header class="modal-head"><div><span class="modal-overline" id="modal-eyebrow">AGENT TOWER</span><h2 id="modal-title">详情</h2></div><button id="modal-close" class="modal-close" title="关闭弹窗">✕</button></header><div id="modal-body" class="modal-body"></div></div></div>
+  <div class="reference-layer hidden" id="reference-layer"><img id="reference-image" src="./assets/reference-campus.png" alt="源截图参考" /></div>
+</div>
+<script src="./app.js"></script>
+<script src="./review.js"></script>
+</body>
+</html>

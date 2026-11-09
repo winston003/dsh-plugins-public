@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax check client.js
+        run: node --check agent-tower/client.js
+
+      - name: Rebuild agent-tower client (clean reproducibility)
+        run: cd agent-tower && node scripts/build-client.mjs
+
+      - name: Re-check generated client.js syntax
+        run: node --check agent-tower/client.js
+
+      - name: Run agent-tower unit tests
+        run: cd agent-tower && node tests/review-camera.test.cjs
+
+      - name: Run orgdev-arch-lens tests
+        run: cd orgdev-arch-lens && npm test

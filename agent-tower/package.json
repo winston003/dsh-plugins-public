@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-agent-tower",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Agent 大楼 3D 工作台：复刻 4173 交互、Canvas 3D 园区与楼层空间、小人工位、待我决定评阅工作台、昼夜主题、小区地图、视角控制",

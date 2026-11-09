@@ -17,10 +17,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-let REPLICA = join(ROOT, '..', '..');
-if (!existsSync(join(REPLICA, 'styles.css'))) {
-  REPLICA = '/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica';
-}
+const candidates = [
+  join(ROOT, '..', 'bundled-data'),
+  join(ROOT, '..', '..'),
+  '/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica',
+];
+const REPLICA = candidates.find(dir => existsSync(join(dir, 'styles.css')));
+if (!REPLICA) throw new Error('Cannot find styles.css in any candidate directory: ' + candidates.join(', '));
 
 const stylesCss = readFileSync(join(REPLICA, 'styles.css'), 'utf8');
 const reviewCss = readFileSync(join(REPLICA, 'review.css'), 'utf8');
