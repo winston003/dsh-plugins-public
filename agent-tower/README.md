@@ -58,3 +58,11 @@ node tests/review-camera.test.cjs
 DSH_URL="$(cd /Users/whilewon/workspace/dsh-superagent-play && ./ctl.sh url)" \
   node tests/browser-verify.cjs
 ```
+
+## 授权范围白名单与越权防护（v0.1.2，修复 Issue #6）
+
+- **数据范围与多租户隔离**：
+  - 默认采用 **Fail-Closed 安全策略**：未配置 `allowedRoots` 且未提供 `DSH_TOWER_ALLOWED_ROOTS` 环境变量时，拒绝向数据面及 `agent_tower_state` 工具全量暴露宿主工作区和会话元数据（`status = 'scope_unconfigured'`，不暴露任何 path/title/sessionIds，仅给出未配置提示与范围外计数）；
+  - **白名单路径过滤**：在 `cordis.patch.yml` 中配置 `allowedRoots`（支持 `~/` 展开，如 `~/workspace`、`/workspace/ainativeorg-dev`）后，仅返回白名单路径范围内的工程工作区；
+  - **范围外仅做聚合计数**：范围外的工作区与活动会话仅返回统计计数 `outOfScopeCount`，**绝对不返回其 path、title 或 sessionIds**，有效杜绝多租户/跨账号越权读取；
+  - **工具即入口保护**：`agent_tower_state` 工具同样严格受 `allowedRoots` 约束，未配置授权范围时调用直接返回安全拦截提示。

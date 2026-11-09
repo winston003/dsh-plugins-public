@@ -33,7 +33,7 @@ jobs:
           node scripts/build-client.mjs
           node --check client.js
 
-      - name: Run agent-tower unit tests
+      - name: Run agent-tower unit & scope security tests
         run: |
           cd agent-tower
           npm test

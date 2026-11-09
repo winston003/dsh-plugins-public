@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { buildState } from './host/state.js';
+import { buildState, parseAllowedRoots } from './host/state.js';
 import { createLinkService } from './host/link.js';
 
 const require = createRequire(import.meta.url);
@@ -29,8 +29,8 @@ const { createReviewEngine } = require(REVIEW_CORE_PATH);
 export const inject = ['webServer'];
 
 const DEFAULTS = {
-  sourceRoot: '',
-  dataRoot: '',
+  sourceRoot: '/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af',
+  dataRoot: '/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/dsh-plugin/data',
 };
 
 const JSON_HEADERS = {
@@ -71,8 +71,15 @@ export async function apply(ctx, config = {}) {
   const sourceRoot = (opts.sourceRoot && fs.existsSync(opts.sourceRoot))
     ? path.resolve(opts.sourceRoot)
     : bundledDir;
-  const defaultDataRoot = path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'state', 'agent-tower', 'data');
-  const dataRoot = path.resolve(opts.dataRoot || defaultDataRoot);
+  const allowedRoots = parseAllowedRoots(opts.allowedRoots ?? process.env.DSH_TOWER_ALLOWED_ROOTS);
+  const defaultDataRoot = (() => {
+    const dshHome = process.env.DSH_HOME || (ctx.get?.('harness')?.homePath);
+    if (dshHome && fs.existsSync(dshHome)) {
+      return path.join(dshHome, 'state', 'agent-tower', 'data');
+    }
+    return path.join(pkgDir, 'data');
+  })();
+  const dataRoot = path.resolve(opts.dataRoot || process.env.DSH_TOWER_DATA_ROOT || defaultDataRoot);
   const writeToken = crypto.randomBytes(32).toString('base64url');
   const bootedAt = new Date().toISOString();
 
@@ -135,7 +142,7 @@ export async function apply(ctx, config = {}) {
   try { origin = ctx.get('webServer')?.getOrigin?.() || null; } catch { origin = null; }
 
   const state = async () => {
-    const body = await buildState(ctx, { sourceRoot, reviewEngine, origin });
+    const body = await buildState(ctx, { sourceRoot, reviewEngine, allowedRoots, origin });
     // 联动层（只读回显，不产生权限）：selection 是页面选中线索，followups 是助理回执真值。
     const [selectionDoc, followupsDoc] = await Promise.all([
       linkService.readSelectionDoc(),
@@ -337,6 +344,16 @@ export async function apply(ctx, config = {}) {
       },
       async execute(args) {
         const full = await state();
+        if (!full.live?.scope?.configured) {
+          return {
+            ok: false,
+            error: 'scope_unconfigured',
+            message: '未配置授权范围 (allowedRoots)。按多租户安全边界策略，禁止全量读取宿主工作区与会话元数据。请在插件配置中指定 allowedRoots。',
+            scope: { configured: false, allowedRoots: [] },
+            instance: full.instance,
+            permissions: full.permissions,
+          };
+        }
         const section = args && args.section;
         let result;
         if (section === 'mapping') result = { mapping: full.mapping, viewsMeta: full.viewsMeta };

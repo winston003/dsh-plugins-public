@@ -87,14 +87,33 @@ async function dirState(p) {
   catch { return 'missing'; }
 }
 
-async function liveWorkspaces(ctx) {
+async function liveWorkspaces(ctx, allowedRoots) {
   const registry = ctx.get ? ctx.get('workspaceRegistry') : ctx.workspaceRegistry;
   if (!registry || typeof registry.list !== 'function') {
-    return { status: 'unavailable', count: 0, workspaces: [], note: '本 profile 没有 workspaceRegistry 服务' };
+    return { status: 'unavailable', count: 0, outOfScopeCount: 0, workspaces: [], note: '本 profile 没有 workspaceRegistry 服务' };
   }
   const list = registry.list();
+  if (!allowedRoots) {
+    // Fail-Closed：未配置范围时拒绝全量暴露工作区与会话元数据（多租户越权防护）
+    return {
+      status: 'scope_unconfigured',
+      error: 'scope_unconfigured',
+      count: 0,
+      outOfScopeCount: list.length,
+      workspaces: [],
+      note: '未配置授权范围 (allowedRoots)；按多租户安全策略拒绝全量暴露工作区元数据。请在 cordis.patch.yml 或环境变量 DSH_TOWER_ALLOWED_ROOTS 中配置允许的路径前缀。',
+    };
+  }
+
   const workspaces = [];
+  let outOfScopeCount = 0;
   for (const ws of list) {
+    const wsPath = path.resolve(ws.path || '');
+    const inScope = allowedRoots.some((r) => wsPath === r || wsPath.startsWith(r + path.sep));
+    if (!inScope) {
+      outOfScopeCount += 1;
+      continue;
+    }
     let status = 'unknown';
     try { status = await ws.status(); } catch { status = 'unknown'; }
     workspaces.push({
@@ -108,19 +127,55 @@ async function liveWorkspaces(ctx) {
       status,
     });
   }
-  return { status: 'ok', count: workspaces.length, workspaces, note: '来自 3092 实例 workspaceRegistry 实时服务' };
+  return {
+    status: 'ok',
+    count: workspaces.length,
+    outOfScopeCount,
+    workspaces,
+    note: outOfScopeCount > 0
+      ? `已按 allowedRoots 白名单过滤：${workspaces.length} 个工作区在授权范围内；${outOfScopeCount} 个其他账号/范围外工作区不展示（仅计数）`
+      : '来自 3092 实例 workspaceRegistry 实时服务',
+  };
 }
 
-function liveAgents(ctx) {
+function liveAgents(ctx, allowedSessionIds, isScopeConfigured) {
   const agents = ctx.get ? ctx.get('agents') : ctx.agents;
-  if (!agents || typeof agents.list !== 'function') return { status: 'unavailable', count: 0, agents: [], note: '本 profile 没有 agents 服务' };
-  const live = agents.list().map((agent) => ({
-    sessionId: agent.id,
-    live: true,
-    // Agent 的类型契约只保证 id；其它字段存在与否不在契约内，所以状态不推断为 running/idle。
-    status: 'live-instance',
-  }));
-  return { status: 'ok', count: live.length, agents: live, note: 'ctx.agents.list()：当前有活动 Agent 实例的会话（不等于 running/idle 精确状态）' };
+  if (!agents || typeof agents.list !== 'function') return { status: 'unavailable', count: 0, outOfScopeCount: 0, agents: [], note: '本 profile 没有 agents 服务' };
+  const allAgents = agents.list();
+  if (!isScopeConfigured) {
+    return {
+      status: 'scope_unconfigured',
+      error: 'scope_unconfigured',
+      count: 0,
+      outOfScopeCount: allAgents.length,
+      agents: [],
+      note: '未配置授权范围 (allowedRoots)；会话列表已阻断。',
+    };
+  }
+
+  const inScopeAgents = [];
+  let outOfScopeCount = 0;
+  for (const agent of allAgents) {
+    if (allowedSessionIds && !allowedSessionIds.has(agent.id)) {
+      outOfScopeCount += 1;
+      continue;
+    }
+    inScopeAgents.push({
+      sessionId: agent.id,
+      live: true,
+      status: 'live-instance',
+    });
+  }
+
+  return {
+    status: 'ok',
+    count: inScopeAgents.length,
+    outOfScopeCount,
+    agents: inScopeAgents,
+    note: outOfScopeCount > 0
+      ? `当前授权范围内 ${inScopeAgents.length} 个活动会话；${outOfScopeCount} 个范围外活动会话不展示`
+      : 'ctx.agents.list()：当前有活动 Agent 实例的会话',
+  };
 }
 
 /** 读取 views.json 的 active 视图，并把每个声明楼层映射到登记工作区。 */
@@ -326,11 +381,25 @@ function snapshotLayer(sourceRoot) {
 }
 
 export async function buildState(ctx, deps) {
-  const { sourceRoot, reviewEngine } = deps;
+  const { sourceRoot, reviewEngine, allowedRoots } = deps;
+  const isScopeConfigured = Boolean(allowedRoots);
+  const liveReg = await liveWorkspaces(ctx, allowedRoots);
+  const allowedSessionIds = new Set();
+  for (const ws of liveReg.workspaces) {
+    for (const sid of ws.sessionIds || []) allowedSessionIds.add(sid);
+  }
+  const liveAgt = liveAgents(ctx, allowedSessionIds, isScopeConfigured);
+
   const live = {
-    registry: await liveWorkspaces(ctx),
-    agents: liveAgents(ctx),
-    note: '3092 实例实时数据；没有该服务的字段显示为 unavailable，不推测',
+    registry: liveReg,
+    agents: liveAgt,
+    scope: {
+      configured: isScopeConfigured,
+      allowedRoots: allowedRoots || [],
+    },
+    note: isScopeConfigured
+      ? '3092 实例实时数据（已通过 allowedRoots 范围过滤）'
+      : '未配置授权范围 (allowedRoots)；工作区与会话数据已安全阻断',
   };
   const viewsFile = resolveSnapshotFile(sourceRoot, 'views.json');
   const dailyRegistry = readJson(resolveWorldFile(sourceRoot, 'cloudspace-registry.json'), null);
@@ -366,3 +435,13 @@ export async function buildState(ctx, deps) {
 }
 
 export { expandPath, floorsReasons };
+export function parseAllowedRoots(input) {
+  if (!input) return null;
+  const rawList = Array.isArray(input) ? input : String(input).split(/[,:]/);
+  const roots = rawList
+    .map((r) => String(r || '').trim())
+    .filter(Boolean)
+    .map((r) => (r.startsWith('~/') ? path.join(os.homedir(), r.slice(2)) : path.resolve(r)));
+  return roots.length ? roots : null;
+}
+

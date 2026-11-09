@@ -5,7 +5,7 @@ WarmByteStudio 的 DeepSeek Harness（DSH）插件集合仓库。
 | 插件 | 说明 | 版本 |
 | --- | --- | --- |
 | [orgdev-arch-lens](./orgdev-arch-lens/) | orgdev DEV 架构透镜：只读的全局与角色视角、问题链证据下钻、来源/新鲜度/缺失标注、快照前后对比 | 0.2.0-rc.1（候选） |
-| [agent-tower](./agent-tower/) | Agent 大楼 3D 工作台：复刻 4173 交互、Canvas 3D 园区与楼层空间、小人工位、待我决定评阅工作台、昼夜主题、小区地图、视角控制 | 0.1.1 |
+| [agent-tower](./agent-tower/) | Agent 大楼 3D 工作台：复刻 4173 交互、Canvas 3D 园区与楼层空间、小人工位、待我决定评阅工作台、昼夜主题、小区地图、视角控制、多租户白名单范围过滤 | 0.1.2 |
 
 ## 目录约定
 

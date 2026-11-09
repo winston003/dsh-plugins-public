@@ -1,18 +1,14 @@
 {
   "name": "dsh-plugin-agent-tower",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
-  "description": "Agent 大楼 3D 工作台：复刻 4173 交互、Canvas 3D 园区与楼层空间、小人工位、待我决定评阅工作台、昼夜主题、小区地图、视角控制",
-  "license": "MIT",
-  "main": "index.js",
+  "description": "3D Agent Tower workbench as a native DSH panel: campus/floors/people/review/night/map/camera-memory.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
-    "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
-    "./package.json": "./package.json"
+    "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
@@ -26,10 +22,6 @@
     "README.md",
     "REPORT.md"
   ],
-  "scripts": {
-    "build": "node scripts/build-client.mjs",
-    "test": "node tests/review-camera.test.cjs"
-  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -41,5 +33,11 @@
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
     }
-  }
+  },
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "test": "node tests/review-camera.test.cjs && node --test tests/scope-security.test.mjs"
+  },
+  "license": "MIT",
+  "main": "index.js"
 }

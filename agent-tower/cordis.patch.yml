@@ -3,7 +3,14 @@
     - id: dsh-agent-tower
       name: dsh-plugin-agent-tower
       config:
+        # 授权范围白名单（多租户越权防护，fail-closed）：
+        # 必须显式声明当前实例有权读取的工作区路径前缀；未配置时拒绝暴露任何工作区与会话路径。
+        # 支持数组或以逗号分隔的环境变量 DSH_TOWER_ALLOWED_ROOTS。
+        allowedRoots:
+          - ~/workspace
+          - /workspace
+          - /Users/whilewon
         # 可选：如果指定了自定义快照目录则优先读取；未指定或文件缺失时自动使用插件内置快照
         sourceRoot: ""
-        # 本机评阅流水与持久化数据目录（未指定时默认落实例状态目录 ${DSH_HOME}/state/agent-tower/data，避免 link 污染源码树或升级丢数据）
+        # 本机评阅流水与持久化数据目录（未指定时默认为 ${DSH_HOME}/state/agent-tower/data）
         dataRoot: ""
