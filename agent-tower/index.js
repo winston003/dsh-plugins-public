@@ -29,8 +29,8 @@ const { createReviewEngine } = require(REVIEW_CORE_PATH);
 export const inject = ['webServer'];
 
 const DEFAULTS = {
-  sourceRoot: '/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af',
-  dataRoot: '/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/dsh-plugin/data',
+  sourceRoot: '',
+  dataRoot: '',
 };
 
 const JSON_HEADERS = {
@@ -71,7 +71,8 @@ export async function apply(ctx, config = {}) {
   const sourceRoot = (opts.sourceRoot && fs.existsSync(opts.sourceRoot))
     ? path.resolve(opts.sourceRoot)
     : bundledDir;
-  const dataRoot = path.resolve(opts.dataRoot || path.join(pkgDir, 'data'));
+  const defaultDataRoot = path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'state', 'agent-tower', 'data');
+  const dataRoot = path.resolve(opts.dataRoot || defaultDataRoot);
   const writeToken = crypto.randomBytes(32).toString('base64url');
   const bootedAt = new Date().toISOString();
 

@@ -72,6 +72,7 @@ const allCss = scopeCss(stylesCss + '\n' + reviewCss, '.dsh-at-host');
 
 // 3. 构造 client.js
 const clientJs = `/* AUTO-GENERATED from agent-tower-replica 4173 by pack-native.mjs — do not edit. */
+(() => {
 function _towerFactory(require) {
     const React = require('react');
     const h = React.createElement;

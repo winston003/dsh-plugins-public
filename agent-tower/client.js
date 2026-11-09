@@ -1,4 +1,5 @@
 /* AUTO-GENERATED from agent-tower-replica 4173 by pack-native.mjs — do not edit. */
+(() => {
 function _towerFactory(require) {
     const React = require('react');
     const h = React.createElement;
