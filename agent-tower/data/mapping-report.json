@@ -1,0 +1,1743 @@
+{
+  "schema": "tower-mapping-audit/v1",
+  "generatedAt": "2026-11-09T05:56:07.734Z",
+  "startedAt": "2026-11-09T05:56:07.686Z",
+  "durationMs": 47,
+  "readOnly": {
+    "promise": "只读 views.json / review-server.cjs / world/cloudspace-registry.json / 两个实例的 workspace.json / .review-data/*；只写 dsh-plugin/data 下两个 JSON；不写 .review-data、不跑 worker、不调用 decisions API。",
+    "writes": [
+      "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/dsh-plugin/data/mapping-report.json",
+      "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/dsh-plugin/data/review-audit.json"
+    ]
+  },
+  "runCommands": [
+    "cd /Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica && node dsh-plugin/scripts/audit-mapping.mjs",
+    "cd /Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af && node agent-tower-replica/dsh-plugin/scripts/audit-mapping.mjs"
+  ],
+  "environmentChecks": [
+    {
+      "name": "工作区根（task-3 指定）",
+      "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af",
+      "exists": true,
+      "note": "当前进程 cwd 是 /Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica（本会话 runtime 里是 /Users/whilewon），与 task-3 声明的工作目录不同；脚本按自身路径解析，不依赖 cwd。"
+    },
+    {
+      "name": "移植仓库根 agent-tower-replica",
+      "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica",
+      "exists": true
+    },
+    {
+      "name": "views.json",
+      "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/views.json",
+      "exists": true,
+      "schema": "tower-views-v3",
+      "updatedAt": "2026-11-09T01:45:00+08:00"
+    },
+    {
+      "name": "review-server.cjs（4173 对照服务源码）",
+      "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/review-server.cjs",
+      "exists": true
+    },
+    {
+      "name": "zcode-decision-worker.cjs（legacy 消费者源码）",
+      "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/zcode-decision-worker.cjs",
+      "exists": true
+    },
+    {
+      "name": "world/cloudspace-registry.json（4173 /api/tower/state 的匹配源）",
+      "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/world/cloudspace-registry.json",
+      "exists": true,
+      "generatedAt": "2026-11-09T02:40:38",
+      "sourceClaim": "~/.dsh/storages/workspace.json(DSH workspaceRegistry 持久化,实测读取)",
+      "workspaceCount": 17,
+      "mtime": "2026-11-08T18:40:38.387Z",
+      "missingDirectories": [
+        "/Users/whilewon/src/generate-east-followup-fc9b4c56aba1",
+        "/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-isolated-state"
+      ]
+    },
+    {
+      "name": "日常实例 registry（~/.dsh/storages/workspace.json）",
+      "path": "/Users/whilewon/.dsh/storages/workspace.json",
+      "exists": true,
+      "workspaceCount": 3,
+      "mtime": "2026-11-09T04:53:08.735Z",
+      "paths": [
+        "/Users/whilewon/dsh-personal-agent",
+        "/Users/whilewon/.dsh/state/superagent",
+        "/Users/whilewon/src/refactor-hero-cta-69b7c3ef7781"
+      ]
+    },
+    {
+      "name": "3092 目标实例 registry（superagent-play home）",
+      "path": "/Users/whilewon/workspace/dsh-superagent-play/home/storages/workspace.json",
+      "exists": true,
+      "workspaceCount": 2,
+      "mtime": "2026-11-09T05:55:03.207Z",
+      "paths": [
+        "/Users/whilewon/Documents/deepseek-harness/default-workspace",
+        "/Users/whilewon"
+      ],
+      "homeRootRegistered": true
+    },
+    {
+      "name": "4173 /api/tower/state",
+      "path": "http://127.0.0.1:4173/api/tower/state",
+      "reachable": true,
+      "status": null,
+      "generatedAt": "2026-11-09T05:56:07.715Z"
+    },
+    {
+      "name": "4173 /api/review/state",
+      "path": "http://127.0.0.1:4173/api/review/state",
+      "reachable": true,
+      "status": null,
+      "receiptCount": 8
+    },
+    {
+      "name": ".review-data 三件套（只读审计对象）",
+      "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/.review-data",
+      "exists": true,
+      "files": [
+        {
+          "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/.review-data/opinions.jsonl",
+          "role": "legacy 评阅意见流水（append-only 只读）",
+          "exists": true,
+          "size": 10020,
+          "mtime": "2026-11-09T03:06:03.736Z",
+          "sha256": "127239519bbe2c4e520bd3b655d7a36af856d127b13d8b149b1db40040fdfbc0"
+        },
+        {
+          "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/.review-data/worker-ledger.jsonl",
+          "role": "legacy worker 执行回执（append-only 只读）",
+          "exists": true,
+          "size": 3996,
+          "mtime": "2026-11-09T02:57:10.254Z",
+          "sha256": "f75e46bc9035cb0a12d07346bf475c5cf33c0df39e7f73543e3578487b3af5d4"
+        },
+        {
+          "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/.review-data/.final-card.md",
+          "role": "叙事型终态卡（非账本，不作为状态事实源）",
+          "exists": true,
+          "size": 1698,
+          "mtime": "2026-11-08T16:57:02.698Z",
+          "sha256": "733d88e7c36ba84494acd7544801c23e710f506119ad01ab20fccaa013fbc403"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "views": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/views.json",
+    "reviewServer": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/review-server.cjs",
+    "workerSource": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/zcode-decision-worker.cjs",
+    "cloudspaceRegistry": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/world/cloudspace-registry.json",
+    "dailyRegistry": "/Users/whilewon/.dsh/storages/workspace.json",
+    "playRegistry": "/Users/whilewon/workspace/dsh-superagent-play/home/storages/workspace.json",
+    "reviewData": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/.review-data"
+  },
+  "registries": {
+    "cloudspace": {
+      "file": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/world/cloudspace-registry.json",
+      "available": true,
+      "count": 17,
+      "generatedAt": "2026-11-09T02:40:38",
+      "source": "~/.dsh/storages/workspace.json(DSH workspaceRegistry 持久化,实测读取)",
+      "mtime": null,
+      "missingDirectories": [
+        "/Users/whilewon/src/generate-east-followup-fc9b4c56aba1",
+        "/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-isolated-state"
+      ]
+    },
+    "daily": {
+      "file": "/Users/whilewon/.dsh/storages/workspace.json",
+      "available": true,
+      "count": 3,
+      "mtime": "2026-11-09T04:53:08.735Z",
+      "workspaces": [
+        {
+          "path": "/Users/whilewon/dsh-personal-agent",
+          "workspaceId": "32ad8ab2-4cde-4e56-a7b6-c7a3c28126dd",
+          "sessionCount": 20,
+          "title": "dsh-personal-agent"
+        },
+        {
+          "path": "/Users/whilewon/.dsh/state/superagent",
+          "workspaceId": "663145ce-58e5-42ba-9f41-87325f280595",
+          "sessionCount": 1,
+          "title": "superagent"
+        },
+        {
+          "path": "/Users/whilewon/src/refactor-hero-cta-69b7c3ef7781",
+          "workspaceId": "5e855072-0238-4f19-977e-6a27e0d14381",
+          "sessionCount": 3,
+          "title": "refactor-hero-cta-69b7c3ef7781"
+        }
+      ]
+    },
+    "play": {
+      "file": "/Users/whilewon/workspace/dsh-superagent-play/home/storages/workspace.json",
+      "available": true,
+      "count": 2,
+      "mtime": "2026-11-09T05:55:03.207Z",
+      "workspaces": [
+        {
+          "path": "/Users/whilewon/Documents/deepseek-harness/default-workspace",
+          "workspaceId": "ded95853-eb2d-4b58-9701-b624dad2f801",
+          "sessionCount": 5,
+          "title": "default-workspace"
+        },
+        {
+          "path": "/Users/whilewon",
+          "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+          "sessionCount": 2,
+          "title": "whilewon"
+        }
+      ]
+    }
+  },
+  "summary": {
+    "activeView": "my-world-v1",
+    "activeViewLabel": "我的世界 · 三栋楼(按实际工作目录+OpenViking 记忆归纳)",
+    "towers": [
+      {
+        "id": "tower-workbench",
+        "label": "A 楼 · 个人智能工作台",
+        "floorsActive": 6,
+        "floorsOverflow": 12
+      },
+      {
+        "id": "tower-org-collab",
+        "label": "B 楼 · 组织与协作",
+        "floorsActive": 5,
+        "floorsOverflow": 3
+      },
+      {
+        "id": "tower-knowledge-product",
+        "label": "C 楼 · 知识与产品",
+        "floorsActive": 6,
+        "floorsOverflow": 9
+      }
+    ],
+    "totalFloors": 17,
+    "byVerdict": {
+      "parent-registered-only": 15,
+      "unresolved-path": 2
+    },
+    "exactMatch": 0,
+    "dailyRegisteredOnly": 0,
+    "playRegisteredOnly": 0,
+    "parentRegisteredOnly": 15,
+    "descendantRegisteredOnly": 0,
+    "unregisteredDirExists": 0,
+    "unregisteredDirMissing": 0,
+    "unresolvedPath": 2,
+    "dirExists": 17,
+    "dirExistsVerifiedByExpandedPath": 15,
+    "dirExistsInferredFromEllipsis": 2,
+    "dirMissing": 0,
+    "registeredSomewhereExact": 0,
+    "notRegisteredAnywhere": 17,
+    "hasRegisteredParent": 15,
+    "viewsRegisteredField": {
+      "false": 17,
+      "true": 0,
+      "unknown": 0,
+      "note": "views.json 自带的 registered 字段是视图层手写值（validate-views.mjs R7a 仅校验 boolean 存在），不是实测结果；4173 会用自己的 matchWorkspace 重算，因此不要把这个字段当事实源。"
+    },
+    "rootCauses": [
+      {
+        "id": "ellipsis-null",
+        "title": "Unicode 省略号截断路径",
+        "probes": "2 条",
+        "detail": "views.json 用 '…' 截断工作区 UUID（如 ~/.zcode/workspace/…/agent-tower-replica）；review-server.cjs expand() 见 '…' 直接 null → 永不匹配。"
+      },
+      {
+        "id": "exact-equality",
+        "title": "绝对路径全等比较 + 项目目录从未登记为 workspace",
+        "probes": "15 条",
+        "detail": "matchWorkspace 是 normPath 后 ===，不做前缀/同名/符号链接归一；这 15 条可解析路径在三个登记源（日常 3 条 / 3092 2 条 / 快照 17 条）中都没有全等路径（这 15 条解析出的目录全部真实存在）。"
+      },
+      {
+        "id": "parent-registration",
+        "title": "父目录登记而非自身（3092 实例）",
+        "probes": "15 条",
+        "detail": "3092 把家目录 /Users/whilewon 登记成 workspace（title=whilewon），是 15 条 ~/workspace/* 路径的父目录；全等比较下父目录不算匹配。若改前缀匹配会把它们全部误归到同一个 whilewon 工作区。"
+      },
+      {
+        "id": "stale-snapshot",
+        "title": "cloudspace 快照与当前日常 registry 漂移",
+        "probes": "快照 17 条 vs 日常 3 条",
+        "detail": "快照自称 source=~/.dsh/storages/workspace.json(DSH workspaceRegistry 持久化,实测读取)，但当前该文件只有 3 条、其中 3 个 id 仍在快照里；快照另有 14 个 id 今天已不在文件里，且有 2 个快照目录已不存在。4173 用的是这份旧快照。"
+      },
+      {
+        "id": "target-instance-mismatch",
+        "title": "日常实例 vs 3092 目标实例两套登记互不相交",
+        "probes": "日常 3 vs 3092 2，交集 0",
+        "detail": "3092 的 registry 只有 Documents/deepseek-harness/default-workspace 与家目录 whilewon 两条，与 17 个楼层的项目目录完全不同；即使把 4173 指向 3092 registry，精确匹配数仍是 0。"
+      },
+      {
+        "id": "semantics-gap",
+        "title": "视图层语义与 registry 事实源不同层",
+        "probes": "17 条",
+        "detail": "views.json invariants 写着「层=工作区(workspace)」「视图只引用既有对象」，但这版 floorsActive 实际填的是项目目录（~/.zcode/…、~/workspace/<项目>），其中 17 条并不是任何实例登记过的工作区；因此 registered=false 是如实反映，而非渲染 bug。"
+      }
+    ]
+  },
+  "floors": [
+    {
+      "index": 1,
+      "towerId": "tower-workbench",
+      "towerLabel": "A 楼 · 个人智能工作台",
+      "floorWhat": "工作台主项目:Living Canvas/任务板(3112/3080)/本体建模/五组产品能力",
+      "floorSource": "OpenViking dsh-personal-agent.md",
+      "rawPath": "~/workspace/dsh-personal-agent",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/dsh-personal-agent",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/dsh-personal-agent",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/dsh-personal-agent",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 同 basename 但不同路径（不能算匹配）：/Users/whilewon/dsh-personal-agent（cloudspace，workspaceId=32ad8ab2-4cde-4e56-a7b6-c7a3c28126dd，sessionCount=20）、/Users/whilewon/dsh-personal-agent（daily，workspaceId=32ad8ab2-4cde-4e56-a7b6-c7a3c28126dd，sessionCount=20）；而本楼层 /Users/whilewon/workspace/dsh-personal-agent 是另一个目录，两者都存在但字符串不相等。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [
+            "/Users/whilewon/dsh-personal-agent"
+          ],
+          "daily": [
+            "/Users/whilewon/dsh-personal-agent"
+          ],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 2,
+      "towerId": "tower-workbench",
+      "towerLabel": "A 楼 · 个人智能工作台",
+      "floorWhat": "3D 工作台本体与真实闭环(本 Mission)",
+      "floorSource": "本会话",
+      "rawPath": "~/.zcode/workspace/…/agent-tower-replica",
+      "hasEllipsis": true,
+      "expandedPath": null,
+      "inferredCandidates": [
+        "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica"
+      ],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica",
+        "verification": "inferred",
+        "checked": [
+          {
+            "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica",
+            "exists": true,
+            "source": "inferred"
+          }
+        ]
+      },
+      "verdict": "unresolved-path",
+      "reason": "views.json 原始路径含 Unicode 省略号 '…'(U+2026)：review-server.cjs expand() 对含 '…' 的路径直接 return null（第 236 行），matchWorkspace() 拿到 null 后必然返回 null（第 242 行），因此该楼层在 4173 永远 registered=false，与任何登记内容无关。 推理展开后的真实目录：/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica（存在=true）；即使该目录被登记，views.json 里这条带省略号的字符串也无法与任何登记的绝对路径全等匹配——必须先改 views.json 为真实绝对路径。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": false,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": true
+      }
+    },
+    {
+      "index": 3,
+      "towerId": "tower-workbench",
+      "towerLabel": "A 楼 · 个人智能工作台",
+      "floorWhat": "Context 反向工程与 A/B 实验区",
+      "floorSource": "本会话",
+      "rawPath": "~/.zcode/workspace/…/ab-experiment",
+      "hasEllipsis": true,
+      "expandedPath": null,
+      "inferredCandidates": [
+        "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/ab-experiment"
+      ],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/ab-experiment",
+        "verification": "inferred",
+        "checked": [
+          {
+            "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/ab-experiment",
+            "exists": true,
+            "source": "inferred"
+          }
+        ]
+      },
+      "verdict": "unresolved-path",
+      "reason": "views.json 原始路径含 Unicode 省略号 '…'(U+2026)：review-server.cjs expand() 对含 '…' 的路径直接 return null（第 236 行），matchWorkspace() 拿到 null 后必然返回 null（第 242 行），因此该楼层在 4173 永远 registered=false，与任何登记内容无关。 推理展开后的真实目录：/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/ab-experiment（存在=true）；即使该目录被登记，views.json 里这条带省略号的字符串也无法与任何登记的绝对路径全等匹配——必须先改 views.json 为真实绝对路径。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": false,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": true
+      }
+    },
+    {
+      "index": 4,
+      "towerId": "tower-workbench",
+      "towerLabel": "A 楼 · 个人智能工作台",
+      "floorWhat": "DSH 独立记忆接入(隔离 OpenViking,3080/19433)",
+      "floorSource": "OpenViking dsh-memory-isolated.md",
+      "rawPath": "~/workspace/dsh-memory-isolated",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/dsh-memory-isolated",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/dsh-memory-isolated",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/dsh-memory-isolated",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 5,
+      "towerId": "tower-workbench",
+      "towerLabel": "A 楼 · 个人智能工作台",
+      "floorWhat": "DSH 官方平台参照",
+      "floorSource": "实测目录",
+      "rawPath": "~/workspace/dsh-official-platform",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/dsh-official-platform",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/dsh-official-platform",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/dsh-official-platform",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 6,
+      "towerId": "tower-workbench",
+      "towerLabel": "A 楼 · 个人智能工作台",
+      "floorWhat": "Super Agent 原型(收活→评估→执行→回报)",
+      "floorSource": "实测目录",
+      "rawPath": "~/workspace/dsh-superagent-prototype",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/dsh-superagent-prototype",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/dsh-superagent-prototype",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/dsh-superagent-prototype",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 7,
+      "towerId": "tower-org-collab",
+      "towerLabel": "B 楼 · 组织与协作",
+      "floorWhat": "Lining DSH 组织平台实验仓(gateway/插件/契约)",
+      "floorSource": "OpenViking guomao-ppt-pack 项目域",
+      "rawPath": "~/workspace/ainativeorg-dev",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/ainativeorg-dev",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/ainativeorg-dev",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/ainativeorg-dev",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 8,
+      "towerId": "tower-org-collab",
+      "towerLabel": "B 楼 · 组织与协作",
+      "floorWhat": "Lining 治理仓(公约/项目/learning)",
+      "floorSource": "实测目录",
+      "rawPath": "~/workspace/lining",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/lining",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/lining",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/lining",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 9,
+      "towerId": "tower-org-collab",
+      "towerLabel": "B 楼 · 组织与协作",
+      "floorWhat": "Lining 技能集",
+      "floorSource": "实测目录",
+      "rawPath": "~/workspace/lining-skills",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/lining-skills",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/lining-skills",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/lining-skills",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 10,
+      "towerId": "tower-org-collab",
+      "towerLabel": "B 楼 · 组织与协作",
+      "floorWhat": "组织协作演示",
+      "floorSource": "实测目录",
+      "rawPath": "~/workspace/guomao-collab-demo",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/guomao-collab-demo",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/guomao-collab-demo",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/guomao-collab-demo",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 11,
+      "towerId": "tower-org-collab",
+      "towerLabel": "B 楼 · 组织与协作",
+      "floorWhat": "园区可视化/演示交付包(12-园区可视化)",
+      "floorSource": "实测目录",
+      "rawPath": "~/workspace/guomao-ppt-pack",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/guomao-ppt-pack",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/guomao-ppt-pack",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/guomao-ppt-pack",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)；cloudspace 快照只登记了子目录 /Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-isolated-state、/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-test-work/draft-copper-summary-1fc3cc5f8803、/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-test-work/draft-client-followup-54cbf74df32b，父目录本身未登记。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": [
+            {
+              "path": "/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-isolated-state",
+              "workspaceId": "4b47fc0b-c7b6-425f-85a9-626286c1703d",
+              "sessionCount": 1
+            },
+            {
+              "path": "/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-test-work/draft-copper-summary-1fc3cc5f8803",
+              "workspaceId": "6e891386-5cf1-427c-b676-648bb3a9f336",
+              "sessionCount": 1
+            },
+            {
+              "path": "/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-test-work/draft-client-followup-54cbf74df32b",
+              "workspaceId": "fc753673-abba-4af5-a491-fd3802e0dcc1",
+              "sessionCount": 1
+            }
+          ]
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": true,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 12,
+      "towerId": "tower-knowledge-product",
+      "towerLabel": "C 楼 · 知识与产品",
+      "floorWhat": "CareerOS 产品实验",
+      "floorSource": "实测目录+Documents 路由",
+      "rawPath": "~/workspace/careeros",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/careeros",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/careeros",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/careeros",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 13,
+      "towerId": "tower-knowledge-product",
+      "towerLabel": "C 楼 · 知识与产品",
+      "floorWhat": "情报站点",
+      "floorSource": "实测目录",
+      "rawPath": "~/workspace/dsh-intelligence-site",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/dsh-intelligence-site",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/dsh-intelligence-site",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/dsh-intelligence-site",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 14,
+      "towerId": "tower-knowledge-product",
+      "towerLabel": "C 楼 · 知识与产品",
+      "floorWhat": "知识库/辅导",
+      "floorSource": "实测目录",
+      "rawPath": "~/workspace/DeepTutor",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/DeepTutor",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/DeepTutor",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/DeepTutor",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 15,
+      "towerId": "tower-knowledge-product",
+      "towerLabel": "C 楼 · 知识与产品",
+      "floorWhat": "LLM 知识库",
+      "floorSource": "实测目录",
+      "rawPath": "~/workspace/LLM-knowledgeBase",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/LLM-knowledgeBase",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/LLM-knowledgeBase",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/LLM-knowledgeBase",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 16,
+      "towerId": "tower-knowledge-product",
+      "towerLabel": "C 楼 · 知识与产品",
+      "floorWhat": "专家笔记",
+      "floorSource": "实测目录",
+      "rawPath": "~/workspace/expert-note",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/expert-note",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/expert-note",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/expert-note",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    },
+    {
+      "index": 17,
+      "towerId": "tower-knowledge-product",
+      "towerLabel": "C 楼 · 知识与产品",
+      "floorWhat": "证据化改写(ln9527 系)",
+      "floorSource": "实测目录",
+      "rawPath": "~/workspace/evidence-based-humanizer",
+      "hasEllipsis": false,
+      "expandedPath": "/Users/whilewon/workspace/evidence-based-humanizer",
+      "inferredCandidates": [],
+      "directory": {
+        "exists": true,
+        "verifiedPath": "/Users/whilewon/workspace/evidence-based-humanizer",
+        "verification": "expanded",
+        "checked": [
+          {
+            "path": "/Users/whilewon/workspace/evidence-based-humanizer",
+            "exists": true,
+            "source": "expanded"
+          }
+        ]
+      },
+      "verdict": "parent-registered-only",
+      "reason": "路径关系：3092 实例登记了父目录 /Users/whilewon(workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c, sessionCount=2)。review-server.cjs matchWorkspace() 用 normPath 后【全等比较】（第 242 行），父目录/子目录登记均不等于\"自身登记\"，所以 registered=false。注意：若把匹配改成前缀匹配，会把这些楼层错误归到父目录那个（唯一的）工作区。 该路径目录在磁盘上真实存在（isDirectory=true），所以这不是\"目录没了\"，而是\"目录从未被登记为工作区\"——DSH 的 workspace 登记来自会话工作目录，不是任意项目目录自动登记。",
+      "viewRegisteredField": false,
+      "matches": {
+        "exact": {
+          "cloudspace": null,
+          "daily": null,
+          "play": null
+        },
+        "registeredParentOnly": {
+          "cloudspace": [],
+          "daily": [],
+          "play": [
+            {
+              "path": "/Users/whilewon",
+              "workspaceId": "e2c8c4b0-c5be-4976-b96b-b2b98980aa1c",
+              "sessionCount": 2
+            }
+          ]
+        },
+        "registeredDescendantOnly": {
+          "cloudspace": []
+        },
+        "sameBasename": {
+          "cloudspace": [],
+          "daily": [],
+          "play": []
+        }
+      },
+      "flags": {
+        "exactAnywhere": false,
+        "exactCloudspace": false,
+        "parentRegisteredInTarget": true,
+        "registeredDescendantInCloudspace": false,
+        "dirExists": true,
+        "unresolved": false
+      }
+    }
+  ],
+  "zeroMatchProof": {
+    "method": "用 review-server.cjs 的 expand()/matchWorkspace() 逐字镜像，在本地对 17 个楼层重算；再与 4173 live API 的 floorMeta.registered 对照。",
+    "cloudspaceSimulation": {
+      "registry": "world/cloudspace-registry.json（4173 实际使用）",
+      "registryCount": 17,
+      "total": 17,
+      "matched": 0,
+      "unmatched": 17,
+      "reasons": {
+        "no_exact_path_in_registry": 15,
+        "expand_null_ellipsis": 2
+      },
+      "rows": [
+        {
+          "index": 1,
+          "name": "dsh-personal-agent",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 2,
+          "name": "agent-tower-replica",
+          "matched": false,
+          "why": "expand_null_ellipsis"
+        },
+        {
+          "index": 3,
+          "name": "ab-experiment",
+          "matched": false,
+          "why": "expand_null_ellipsis"
+        },
+        {
+          "index": 4,
+          "name": "dsh-memory-isolated",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 5,
+          "name": "dsh-official-platform",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 6,
+          "name": "dsh-superagent-prototype",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 7,
+          "name": "ainativeorg-dev",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 8,
+          "name": "lining",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 9,
+          "name": "lining-skills",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 10,
+          "name": "guomao-collab-demo",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 11,
+          "name": "guomao-ppt-pack",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 12,
+          "name": "careeros",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 13,
+          "name": "dsh-intelligence-site",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 14,
+          "name": "DeepTutor",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 15,
+          "name": "LLM-knowledgeBase",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 16,
+          "name": "expert-note",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        },
+        {
+          "index": 17,
+          "name": "evidence-based-humanizer",
+          "matched": false,
+          "workspaceId": null,
+          "sessionCount": null,
+          "why": "no_exact_path_in_registry"
+        }
+      ]
+    },
+    "dailySimulation": {
+      "total": 17,
+      "matched": 0,
+      "unmatched": 17,
+      "reasons": {
+        "no_exact_path_in_registry": 15,
+        "expand_null_ellipsis": 2
+      }
+    },
+    "playSimulation": {
+      "total": 17,
+      "matched": 0,
+      "unmatched": 17,
+      "reasons": {
+        "no_exact_path_in_registry": 15,
+        "expand_null_ellipsis": 2
+      }
+    },
+    "liveApi": {
+      "reachable": true,
+      "url": "http://127.0.0.1:4173/api/tower/state",
+      "generatedAt": "2026-11-09T05:56:07.715Z",
+      "totalFloors": 17,
+      "registeredTrue": 0,
+      "registeredFalse": 17,
+      "opinionCount": 8,
+      "workerReceiptCount": 7,
+      "source": "views.json(my-world-v1) + world/cloudspace-registry.json(实测快照) + .review-data 回执",
+      "livePerFloor": [
+        {
+          "name": "dsh-personal-agent",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "agent-tower-replica",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "ab-experiment",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "dsh-memory-isolated",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "dsh-official-platform",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "dsh-superagent-prototype",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "ainativeorg-dev",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "lining",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "lining-skills",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "guomao-collab-demo",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "guomao-ppt-pack",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "careeros",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "dsh-intelligence-site",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "DeepTutor",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "LLM-knowledgeBase",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "expert-note",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        },
+        {
+          "name": "evidence-based-humanizer",
+          "registered": false,
+          "workspaceId": null,
+          "sessionCount": null
+        }
+      ],
+      "consistentWithSimulation": true
+    },
+    "codeEvidence": [
+      {
+        "key": "path_norm",
+        "pattern": "const normPath = p",
+        "line": 233,
+        "text": "const normPath = p => String(p || '').replace(/\\/+$/, '');"
+      },
+      {
+        "key": "expand_decl",
+        "pattern": "const expand = p",
+        "line": 234,
+        "text": "const expand = p => {"
+      },
+      {
+        "key": "ellipsis_null",
+        "pattern": "raw.includes('…')",
+        "line": 236,
+        "text": "if (!raw || raw.includes('…')) return null; // 省略号路径无法精确关联,按未登记处理"
+      },
+      {
+        "key": "match_decl",
+        "pattern": "const matchWorkspace = f",
+        "line": 239,
+        "text": "const matchWorkspace = f => {"
+      },
+      {
+        "key": "exact_compare",
+        "pattern": "wsList.find(w => normPath(w.path) === normPath(p))",
+        "line": 242,
+        "text": "return wsList.find(w => normPath(w.path) === normPath(p)) || null;"
+      },
+      {
+        "key": "reads_cloudspace",
+        "pattern": "'world/cloudspace-registry.json'",
+        "line": 228,
+        "text": "try { registry = JSON.parse(await fs.readFile(path.join(evidenceRoot, 'world/cloudspace-registry.json'), 'utf8')); } catch {}"
+      },
+      {
+        "key": "floors_active",
+        "pattern": "t.floorsActive || []",
+        "line": 247,
+        "text": "const floors = (t.floorsActive || []).map(f => {"
+      }
+    ],
+    "conclusion": "0 匹配是代码路径的必然结果：expand() 对 2 条含 … 的路径返回 null，其余 15 条在 cloudspace 快照里没有全等路径；live API 的 17 条 registered=false 与此一致。"
+  },
+  "correctionsToBrief": [
+    {
+      "claim": "任务简报：日常实例 registry 有 17 条登记",
+      "observed": "当前 ~/.dsh/storages/workspace.json 的 tables.workspaces 只有 3 条",
+      "evidence": [
+        "/Users/whilewon/dsh-personal-agent（32ad8ab2-4cde-4e56-a7b6-c7a3c28126dd，20 会话）",
+        "/Users/whilewon/.dsh/state/superagent（663145ce-58e5-42ba-9f41-87325f280595，1 会话）",
+        "/Users/whilewon/src/refactor-hero-cta-69b7c3ef7781（5e855072-0238-4f19-977e-6a27e0d14381，3 会话）"
+      ],
+      "note": "快照 world/cloudspace-registry.json 有 17 条（generatedAt=2026-11-09T02:40:38），自称 source=日常 registry；但当前日常文件只有 3 条，其中 3 个 id 仍在快照里、快照另有 14 个 id 今天已不存在，且有 2 个快照目录已不存在 → 快照相对当前日常 registry 已漂移（stale）。"
+    },
+    {
+      "claim": "任务简报：3092 实例只有 2 条登记，与日常 17 条完全不同",
+      "observed": "3092 registry 实测 2 条：/Users/whilewon/Documents/deepseek-harness/default-workspace / /Users/whilewon",
+      "evidence": [
+        "/Users/whilewon/Documents/deepseek-harness/default-workspace（workspaceId=ded95853-eb2d-4b58-9701-b624dad2f801，title=default-workspace，5 会话）",
+        "/Users/whilewon（workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c，title=whilewon，2 会话）"
+      ],
+      "note": "其中 /Users/whilewon 是“父目录登记”：它是几乎所有 ~/workspace/* 楼层路径的父目录，但 4173 的全等比较不会把它当子目录匹配；这同时解释了为什么切换到 3092 registry 仍不可能得到匹配。"
+    },
+    {
+      "claim": "任务简报：`node dsh-plugin/scripts/audit-mapping.mjs` 从工作目录根运行",
+      "observed": "工作区根 /Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af 下没有 dsh-plugin/（它在 /Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica 下）",
+      "evidence": [
+        "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/dsh-plugin 存在=true",
+        "从 /Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af 直接跑该相对路径会 ENOENT"
+      ],
+      "note": "脚本按自身位置解析仓库根，因此从 agent-tower-replica 目录（或任意 cwd 用绝对路径）都能跑；两条推荐命令见 runCommands。"
+    },
+    {
+      "claim": "任务简报：17 条 floorsActive 路径均可展开",
+      "observed": "2 条路径含 Unicode 省略号 '…'，expand() 直接返回 null（代码证据第 236 行）",
+      "evidence": [
+        "~/.zcode/workspace/…/agent-tower-replica",
+        "~/.zcode/workspace/…/ab-experiment"
+      ],
+      "note": "这两条（agent-tower-replica、ab-experiment）的真实路径是本仓自身，目录存在，但 views.json 用了截断写法；只要不改写为绝对路径，它们永远无法匹配任何登记。"
+    }
+  ],
+  "risks": [
+    {
+      "severity": "high",
+      "id": "views-floors-not-workspaces",
+      "title": "17 个楼层全部填的是项目目录，其中 17 条在任何实例里都没有登记",
+      "detail": "registered=false 是视图声明与 registry 事实一致的结果，不是渲染 bug。若“修复”方向是把这 17 条都强行标成已登记，就会制造假数据；正确方向是二选一：(a) 视图层承认这是“摆放/参考层”而非“登记层”（改语义与 UI 文案），或 (b) 这些项目目录在 DSH 里真实创建为 workspace 后再改 views.json。"
+    },
+    {
+      "severity": "high",
+      "id": "prefix-match-trap",
+      "title": "用前缀匹配“修” 0 匹配会把 15 个楼层全算到同一个 whilewon 工作区",
+      "detail": "3092 registry 登记了家目录 /Users/whilewon（唯一父级登记）。若把 matchWorkspace 改成 startsWith，15 条路径都会命中 3092 的 whilewon 工作区（workspaceId=e2c8c4b0-c5be-4976-b96b-b2b98980aa1c），会话数全部被算成该工作区的数字，页面展示会从“全 0”翻成“全错”，比 0 匹配更危险。"
+    },
+    {
+      "severity": "high",
+      "id": "stale-cloudspace-snapshot",
+      "title": "4173 使用的 cloudspace 快照与当前日常 registry 不一致，且含 2 个已消失目录",
+      "detail": "快照 17 条 / 当前日常 3 条；缺失目录：/Users/whilewon/src/generate-east-followup-fc9b4c56aba1、/Users/whilewon/workspace/guomao-ppt-pack/08-issue/feishu-isolated-state。若插件直接复用此快照，楼层/会话数会继承旧状态；应改为“实时读取目标实例 registry + 快照仅作离线降级”，并在 UI 标注数据时间。"
+    },
+    {
+      "severity": "medium",
+      "id": "ellipsis-in-views",
+      "title": "views.json 内嵌 '…' 截断路径，视图数据不可逆、不可匹配",
+      "detail": "… 截断的是 .zcode/workspace/<uuid> 段。除 review-server.cjs 明确 null 处理外，任何下游消费者（插件 Host、脚本、迁移工具）都会踩同一个坑；应在视图生成/校验阶段就禁止 '…'（validate-views.mjs 当前未拦截）。"
+    },
+    {
+      "severity": "medium",
+      "id": "two-instances-two-registries",
+      "title": "日常实例（~/.dsh）与 3092 目标实例（superagent-play/home）是两套登记，交集为 0",
+      "detail": "插件跑在 3092，但原型 4173 的对照数据来自日常实例快照；移植时如果沿用 4173 的静态数据文件，页面看到的是“别人家的历史”，不是 3092 当下事实。建议插件 Host 运行时读 DSH_HOME（3092）的 storages/workspace.json，并把 4173 快照标为 legacy 只读。"
+    },
+    {
+      "severity": "low",
+      "id": "views-registered-field",
+      "title": "views.json 自带 registered:false 字段容易诱导下游照抄",
+      "detail": "validate-views.mjs R7a 只校验它是 boolean；4173 不用它，用自己重算。插件移植时若直接渲染该字段会得到与 4173 不一致（且未来不可更新）的结果。"
+    }
+  ],
+  "limitations": [
+    "views.json 与 .review-data 都是活文件：本报告是 2026-11-09T05:56:07.686Z 的快照，重跑会得到新时间戳（数值结论以当次输出为准）。",
+    "未验证插件侧（dsh-plugin/index.js 及其数据层）会如何使用这两份 JSON；插件数据契约不在本任务写作用域，标 unknown。",
+    "DSH 的 workspace 登记是否还应包含“目录存在但无会话项目目录”，属产品语义问题，本审计只核对“当前登记事实 vs 视图声明”，不做策略裁决。"
+  ],
+  "readOnlyCheck": {
+    "baseline": {
+      "opinions.jsonl": "127239519bbe2c4e520bd3b655d7a36af856d127b13d8b149b1db40040fdfbc0",
+      "worker-ledger.jsonl": "f75e46bc9035cb0a12d07346bf475c5cf33c0df39e7f73543e3578487b3af5d4",
+      ".final-card.md": "733d88e7c36ba84494acd7544801c23e710f506119ad01ab20fccaa013fbc403"
+    },
+    "after": {
+      "opinions.jsonl": "127239519bbe2c4e520bd3b655d7a36af856d127b13d8b149b1db40040fdfbc0",
+      "worker-ledger.jsonl": "f75e46bc9035cb0a12d07346bf475c5cf33c0df39e7f73543e3578487b3af5d4",
+      ".final-card.md": "733d88e7c36ba84494acd7544801c23e710f506119ad01ab20fccaa013fbc403"
+    },
+    "unchanged": true,
+    "note": "本次审计过程中 .review-data 三件套 sha256 未变：脚本确实只读。"
+  }
+}

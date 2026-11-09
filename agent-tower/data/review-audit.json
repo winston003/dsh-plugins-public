@@ -1,0 +1,718 @@
+{
+  "schema": "tower-review-audit/v1",
+  "generatedAt": "2026-11-09T05:56:07.739Z",
+  "readOnly": {
+    "promise": "本审计对 .review-data 三件套纯读（fs.readFile），不 append、不 truncate、不 chmod；不运行 zcode-decision-worker.cjs、不调用 /api/review/decisions。",
+    "writeScope": [
+      "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/dsh-plugin/data/mapping-report.json",
+      "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/dsh-plugin/data/review-audit.json"
+    ],
+    "readOnlyCheck": {
+      "baseline": {
+        "opinions.jsonl": "127239519bbe2c4e520bd3b655d7a36af856d127b13d8b149b1db40040fdfbc0",
+        "worker-ledger.jsonl": "f75e46bc9035cb0a12d07346bf475c5cf33c0df39e7f73543e3578487b3af5d4",
+        ".final-card.md": "733d88e7c36ba84494acd7544801c23e710f506119ad01ab20fccaa013fbc403"
+      },
+      "after": {
+        "opinions.jsonl": "127239519bbe2c4e520bd3b655d7a36af856d127b13d8b149b1db40040fdfbc0",
+        "worker-ledger.jsonl": "f75e46bc9035cb0a12d07346bf475c5cf33c0df39e7f73543e3578487b3af5d4",
+        ".final-card.md": "733d88e7c36ba84494acd7544801c23e710f506119ad01ab20fccaa013fbc403"
+      },
+      "unchanged": true,
+      "note": "本次审计过程中 .review-data 三件套 sha256 未变：脚本确实只读。"
+    }
+  },
+  "sources": {
+    "opinions": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/.review-data/opinions.jsonl",
+    "workerLedger": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/.review-data/worker-ledger.jsonl",
+    "finalCard": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/.review-data/.final-card.md",
+    "reviewServer": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/review-server.cjs",
+    "worker": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/zcode-decision-worker.cjs"
+  },
+  "opinions": {
+    "count": 8,
+    "uniqueIds": 8,
+    "uniqueRequestIds": 8,
+    "uniqueRequestHashes": 8,
+    "byItem": {
+      "weekly-report": 1,
+      "context-trial": 2,
+      "sensitivity-review": 4,
+      "next-expansion": 1
+    },
+    "byDecision": {
+      "accept-partial": 3,
+      "support-trial": 3,
+      "request-changes": 1,
+      "defer": 1
+    },
+    "byDecisionLabel": {
+      "认可已核对部分": 1,
+      "支持下一轮试用": 2,
+      "退回修正（请写明要求）": 1,
+      "认可已核对部分（含按 B-1 修正）": 2,
+      "选 B:多 Agent 会话接入": 1,
+      "暂缓判断": 1
+    },
+    "uniqueVersions": 8,
+    "versions": [
+      {
+        "id": "98fd566c-43f5-4af3-a87e-6aa021591028",
+        "itemId": "weekly-report",
+        "version": "01b47837a85557d22f0f42719276acbff30f96b04f0b476334cb75d76f73282e",
+        "versionShort": "01b47837",
+        "decision": "accept-partial",
+        "at": "2026-11-08T16:10:59.658Z"
+      },
+      {
+        "id": "54da087c-8804-4bc5-a70f-b48f77bb786c",
+        "itemId": "context-trial",
+        "version": "23f56bb2e81abb2366d1a00ded39c5e7c1682b67f313077a139617d05c728f7c",
+        "versionShort": "23f56bb2",
+        "decision": "support-trial",
+        "at": "2026-11-08T16:11:04.091Z"
+      },
+      {
+        "id": "12c80e81-d0f0-488d-8231-eb0b9e699013",
+        "itemId": "context-trial",
+        "version": "c45a7d9499e328756bacf57a61ede8c21309ad0978db7cb1c87b8beb9bb4f778",
+        "versionShort": "c45a7d94",
+        "decision": "support-trial",
+        "at": "2026-11-08T16:36:49.628Z"
+      },
+      {
+        "id": "3bb35465-ad87-46ae-abcc-193685d451c7",
+        "itemId": "sensitivity-review",
+        "version": "f27d5371aa8bca99a8138dd81a6ea7e97e583f1b6b7e0cdcf932edf41c844f27",
+        "versionShort": "f27d5371",
+        "decision": "request-changes",
+        "at": "2026-11-08T16:41:37.168Z"
+      },
+      {
+        "id": "a0c35608-7933-4e48-a516-91012c9465e8",
+        "itemId": "sensitivity-review",
+        "version": "36789bad0faa03046ce62691ae51aaa9b208ef6fcbc4aa4426e895612af1a0f5",
+        "versionShort": "36789bad",
+        "decision": "accept-partial",
+        "at": "2026-11-08T16:56:05.585Z"
+      },
+      {
+        "id": "4a6e3425-d2fc-4b2a-8fba-dc0fbea30cd4",
+        "itemId": "sensitivity-review",
+        "version": "d4114bc205c3b8df183590437a82743721bdff28c178afe769277ce528be5ac1",
+        "versionShort": "d4114bc2",
+        "decision": "accept-partial",
+        "at": "2026-11-08T17:00:59.571Z"
+      },
+      {
+        "id": "8f3e03e4-2800-45bf-94ce-1e764154d326",
+        "itemId": "next-expansion",
+        "version": "27fb0626c9efcab4caba2468e23c108e2e56348ca39de3cae2c43deb1155579b",
+        "versionShort": "27fb0626",
+        "decision": "support-trial",
+        "at": "2026-11-08T19:20:09.668Z"
+      },
+      {
+        "id": "f0b49332-cbf9-4fb6-af41-9094228174f0",
+        "itemId": "sensitivity-review",
+        "version": "84ab4d4dd3ef49a4ba147134d9691a9a75dc807fc9159346760b02f6f7cab948",
+        "versionShort": "84ab4d4d",
+        "decision": "defer",
+        "at": "2026-11-09T03:06:03.735Z"
+      }
+    ],
+    "timeRange": {
+      "first": "2026-11-08T16:10:59.658Z",
+      "last": "2026-11-09T03:06:03.735Z"
+    },
+    "notesNonEmpty": [
+      {
+        "id": "3bb35465-ad87-46ae-abcc-193685d451c7",
+        "itemId": "sensitivity-review",
+        "decision": "request-changes",
+        "note": "未决事项 的和本页面预览，我发现很多内容 都是 xxx-a,xxx-b诸如此类，我看不懂"
+      }
+    ],
+    "duplicateIds": [],
+    "duplicateRequestIds": [],
+    "duplicateRequestHashes": [],
+    "duplicateSubject": [],
+    "requestHashRecomputeMismatches": [],
+    "chain": {
+      "previousReceiptIdNonEmpty": 0,
+      "note": "8 条回执的 previousReceiptId 全为 null：跨版本 superseded 链在账本里没有显式记录。version 的算法见 review-server.cjs 第 205 行：hash(JSON.stringify({id, schema:\"review-v2\", sources: 非活文档证据的 [id, sha256, available]}))，只由冻结证据的 sha256 集合决定；迁移时不要用“当前源文件 sha”重算旧锚。"
+    },
+    "guards": {
+      "executionAuthorizedFalse": 8,
+      "scopeLocalReviewOnly": 8,
+      "deliveryNotConnected": 8
+    },
+    "evidenceRefs": [
+      {
+        "id": "98fd566c-43f5-4af3-a87e-6aa021591028",
+        "evidenceIds": [
+          "report",
+          "data",
+          "review",
+          "handoff"
+        ]
+      },
+      {
+        "id": "54da087c-8804-4bc5-a70f-b48f77bb786c",
+        "evidenceIds": [
+          "contract",
+          "handoff",
+          "acceptance"
+        ]
+      },
+      {
+        "id": "12c80e81-d0f0-488d-8231-eb0b9e699013",
+        "evidenceIds": [
+          "contract",
+          "handoff",
+          "acceptance"
+        ]
+      },
+      {
+        "id": "3bb35465-ad87-46ae-abcc-193685d451c7",
+        "evidenceIds": [
+          "reportE",
+          "resultsE",
+          "reviewE",
+          "handoffE",
+          "verify4"
+        ]
+      },
+      {
+        "id": "a0c35608-7933-4e48-a516-91012c9465e8",
+        "evidenceIds": [
+          "reportE",
+          "resultsE",
+          "reviewE",
+          "handoffE",
+          "verify4"
+        ]
+      },
+      {
+        "id": "4a6e3425-d2fc-4b2a-8fba-dc0fbea30cd4",
+        "evidenceIds": [
+          "reportE",
+          "resultsE",
+          "reviewE",
+          "handoffE",
+          "verify4"
+        ]
+      },
+      {
+        "id": "8f3e03e4-2800-45bf-94ce-1e764154d326",
+        "evidenceIds": [
+          "world",
+          "ontology",
+          "initfw"
+        ]
+      },
+      {
+        "id": "f0b49332-cbf9-4fb6-af41-9094228174f0",
+        "evidenceIds": [
+          "reportE",
+          "resultsE",
+          "reviewE",
+          "handoffE",
+          "verify4"
+        ]
+      }
+    ],
+    "pageIdempotency": {
+      "key": "requestId + requestHash（同 requestId 换内容 → 409 idempotency_conflict；同版本已记录 → 409 already_recorded）",
+      "idempotent": true,
+      "versionAnchor": "item.version（证据 sha256 集合的 hash）+ expectedReceiptId 乐观锁",
+      "codeEvidenceLines": [
+        "reuse from codeEvidence.reviewServer"
+      ]
+    },
+    "pageDuplicateCount": 0
+  },
+  "workerLedger": {
+    "count": 7,
+    "byWorker": {
+      "zcode-decision-worker-v1": 6,
+      "zcode-decision-worker-v2": 1
+    },
+    "receiptIds": [
+      "98fd566c-43f5-4af3-a87e-6aa021591028",
+      "54da087c-8804-4bc5-a70f-b48f77bb786c",
+      "12c80e81-d0f0-488d-8231-eb0b9e699013",
+      "3bb35465-ad87-46ae-abcc-193685d451c7",
+      "a0c35608-7933-4e48-a516-91012c9465e8",
+      "4a6e3425-d2fc-4b2a-8fba-dc0fbea30cd4",
+      "8f3e03e4-2800-45bf-94ce-1e764154d326"
+    ],
+    "consumedOpinionIds": [
+      "98fd566c-43f5-4af3-a87e-6aa021591028",
+      "54da087c-8804-4bc5-a70f-b48f77bb786c",
+      "12c80e81-d0f0-488d-8231-eb0b9e699013",
+      "3bb35465-ad87-46ae-abcc-193685d451c7",
+      "a0c35608-7933-4e48-a516-91012c9465e8",
+      "4a6e3425-d2fc-4b2a-8fba-dc0fbea30cd4",
+      "8f3e03e4-2800-45bf-94ce-1e764154d326"
+    ],
+    "consumedCount": 7,
+    "unconsumedOpinionIds": [
+      {
+        "id": "f0b49332-cbf9-4fb6-af41-9094228174f0",
+        "itemId": "sensitivity-review",
+        "decision": "defer",
+        "at": "2026-11-09T03:06:03.735Z",
+        "version": "84ab4d4dd3ef49a4ba147134d9691a9a75dc807fc9159346760b02f6f7cab948"
+      }
+    ],
+    "unconsumedCount": 1,
+    "receiptsWithoutOpinion": [],
+    "duplicateReceiptIds": [],
+    "rejected": [],
+    "rejectedCount": 0,
+    "actionsSummary": {
+      "create_run_E_handoff": 1,
+      "append_owner_acceptance_to_current": 1,
+      "create_run_E_agents": 2,
+      "append_owner_request_changes_to_current": 1,
+      "append_owner_acceptance_runE_to_current": 2,
+      "no_handler_recorded_only": 1
+    },
+    "skippedActions": [
+      {
+        "receiptId": "12c80e81-d0f0-488d-8231-eb0b9e699013",
+        "action": "create_run_E_agents",
+        "skipped": "run-E/AGENTS.md 已存在(幂等)"
+      }
+    ],
+    "timeRange": {
+      "first": "2026-11-08T16:26:00.839Z",
+      "last": "2026-11-09T02:57:10.254Z"
+    },
+    "idempotent": true,
+    "idempotencyKey": "receiptId（= opinions.jsonl 的 id）",
+    "idempotencyModel": "worker 以「worker-ledger 中已出现的 receiptId」为已处理集合（源码第 187/208 行），并在 .worker.lock 内完成「重读→执行→追加」；被拒绝的回执同样占位（头注释『含被拒绝即跳过』），即拒绝后不会自动重试。"
+  },
+  "evidenceIntegrity": {
+    "checked": 14,
+    "matched": 13,
+    "mismatched": [
+      {
+        "path": "ab-experiment/run-E/tasks/task-20261109-001/HANDOFF.md",
+        "evidenceIds": [
+          "handoffE"
+        ],
+        "inVersionAnchorSet": false,
+        "storedSha256": [
+          "e0958e21c5f96336d0173876a7689dfe130de1e70ba1a04a409d9efd869b8ee4",
+          "a5ae5a81b655b0c4bfba358ce295dea5026e59050b46b6da412e8936bbf378de",
+          "f51b86d9d469543e628529ee3be6dc071fc4951beab9feec408f68db8b0908fc",
+          "ef42c43dcf6c6a396a4a31150038bb059a67265c562b3bc10b43566ed21d4ddc"
+        ],
+        "actualSha256": "0141ab86d0eb5934215175a152af688777abb5d6dc84b055e457547103f41e8b",
+        "mismatchNote": "活文档（按设计不参与版本锚定），sha 漂移属预期"
+      }
+    ],
+    "missing": [],
+    "whitelistProblems": [],
+    "liveDocsRule": "与 review-server.cjs 第 204 行一致：handoff/handoffE/workerLedger/acceptance 为活文档，不参与版本锚定；其余冻结产物若 sha 漂移则版本锚不可在线复算。",
+    "detail": [
+      {
+        "path": "ab-experiment/run-D/report.md",
+        "evidenceIds": [
+          "report"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": true,
+        "storedSha256": [
+          "683f2df9b6181d444388334b3b90a98ed7c23de80ceaea2715c8b728b5962983"
+        ],
+        "actualSha256": "683f2df9b6181d444388334b3b90a98ed7c23de80ceaea2715c8b728b5962983",
+        "matches": true,
+        "mismatchNote": null
+      },
+      {
+        "path": "ab-experiment/run-D/dataset/sales.csv",
+        "evidenceIds": [
+          "data"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": true,
+        "storedSha256": [
+          "fb626396ae20d6883121ccbe5a09a0d4162844606ce77be61a9e161dec0830fc"
+        ],
+        "actualSha256": "fb626396ae20d6883121ccbe5a09a0d4162844606ce77be61a9e161dec0830fc",
+        "matches": true,
+        "mismatchNote": null
+      },
+      {
+        "path": "ab-experiment/run-D/tasks/task-20261108-001/review-d.md",
+        "evidenceIds": [
+          "review"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": true,
+        "storedSha256": [
+          "a965c67bb83ea5dd121030cf09d9f0f07966059612a6015d1acf0f7a8e48b7c1"
+        ],
+        "actualSha256": "a965c67bb83ea5dd121030cf09d9f0f07966059612a6015d1acf0f7a8e48b7c1",
+        "matches": true,
+        "mismatchNote": null
+      },
+      {
+        "path": "ab-experiment/run-D/tasks/task-20261108-001/HANDOFF.md",
+        "evidenceIds": [
+          "handoff"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": false,
+        "storedSha256": [
+          "817c4b2a319deed05f133013d1a78ebdc798c1c1d19d534a45d25c73f402d47d"
+        ],
+        "actualSha256": "817c4b2a319deed05f133013d1a78ebdc798c1c1d19d534a45d25c73f402d47d",
+        "matches": true,
+        "mismatchNote": "活文档（按设计不参与版本锚定），sha 漂移属预期"
+      },
+      {
+        "path": "阶段C-最小Context契约-20261108.md",
+        "evidenceIds": [
+          "contract"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": true,
+        "storedSha256": [
+          "f1e42ae5fb5e2eb11d2098d1544addc8d947a106c67b9a2605be5241926c5219",
+          "c60f9e1ffe3ba4416f02ca10382ee7739d24ffb9dd77f58f9371ba71a4ca6322"
+        ],
+        "actualSha256": "c60f9e1ffe3ba4416f02ca10382ee7739d24ffb9dd77f58f9371ba71a4ca6322",
+        "matches": true,
+        "mismatchNote": null
+      },
+      {
+        "path": "ab-experiment/OWNER-ACCEPTANCE.md",
+        "evidenceIds": [
+          "acceptance"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": false,
+        "storedSha256": [
+          "4bc23e7297d9e34816d00c6a02f44ac9b1a10060a2e26e4c61b3cfc29af10b58"
+        ],
+        "actualSha256": "4bc23e7297d9e34816d00c6a02f44ac9b1a10060a2e26e4c61b3cfc29af10b58",
+        "matches": true,
+        "mismatchNote": "活文档（按设计不参与版本锚定），sha 漂移属预期"
+      },
+      {
+        "path": "ab-experiment/run-E/report.md",
+        "evidenceIds": [
+          "reportE"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": true,
+        "storedSha256": [
+          "d70600c64f1470c6b9838c3870b907f747aa9afd3c5994531b8855688dd89880",
+          "acb0815b677a48a27350dadbb0782533c02ac96f20a23011ff2d816438686ad6"
+        ],
+        "actualSha256": "acb0815b677a48a27350dadbb0782533c02ac96f20a23011ff2d816438686ad6",
+        "matches": true,
+        "mismatchNote": null
+      },
+      {
+        "path": "ab-experiment/run-E/tasks/task-20261109-001/results.json",
+        "evidenceIds": [
+          "resultsE"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": true,
+        "storedSha256": [
+          "54ba3794f46af4b5cda7f34a44ce8338f7e2bd7469c63b84f280af1d183a9ad7"
+        ],
+        "actualSha256": "54ba3794f46af4b5cda7f34a44ce8338f7e2bd7469c63b84f280af1d183a9ad7",
+        "matches": true,
+        "mismatchNote": null
+      },
+      {
+        "path": "ab-experiment/run-E/tasks/task-20261109-001/review-e.md",
+        "evidenceIds": [
+          "reviewE"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": true,
+        "storedSha256": [
+          "1aaebf1428f53ef06c3d08af5a6a480037a580a59659e895a40f94f47acc4d6d",
+          "e96b964f5d7eb01436375cc8235ad5c5d51dfce339567921128c65eaf5eb0ff9"
+        ],
+        "actualSha256": "e96b964f5d7eb01436375cc8235ad5c5d51dfce339567921128c65eaf5eb0ff9",
+        "matches": true,
+        "mismatchNote": null
+      },
+      {
+        "path": "ab-experiment/run-E/tasks/task-20261109-001/HANDOFF.md",
+        "evidenceIds": [
+          "handoffE"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": false,
+        "storedSha256": [
+          "e0958e21c5f96336d0173876a7689dfe130de1e70ba1a04a409d9efd869b8ee4",
+          "a5ae5a81b655b0c4bfba358ce295dea5026e59050b46b6da412e8936bbf378de",
+          "f51b86d9d469543e628529ee3be6dc071fc4951beab9feec408f68db8b0908fc",
+          "ef42c43dcf6c6a396a4a31150038bb059a67265c562b3bc10b43566ed21d4ddc"
+        ],
+        "actualSha256": "0141ab86d0eb5934215175a152af688777abb5d6dc84b055e457547103f41e8b",
+        "matches": false,
+        "mismatchNote": "活文档（按设计不参与版本锚定），sha 漂移属预期"
+      },
+      {
+        "path": "ab-experiment/verify4.py",
+        "evidenceIds": [
+          "verify4"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": true,
+        "storedSha256": [
+          "d7ef75ab182126286821c09e8423eec6d8c99427d5603766660ca2a2ca272814",
+          "52ef78b0dc441198979078e5f18bb4a3f13473ec6b2a7e120f1dca2f93fbfcb4"
+        ],
+        "actualSha256": "52ef78b0dc441198979078e5f18bb4a3f13473ec6b2a7e120f1dca2f93fbfcb4",
+        "matches": true,
+        "mismatchNote": null
+      },
+      {
+        "path": "world/current-world.json",
+        "evidenceIds": [
+          "world"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": true,
+        "storedSha256": [
+          "dc68592e80697e285130a2217f39ed14505f71d6149219d1590c1b45ce7990b1"
+        ],
+        "actualSha256": "dc68592e80697e285130a2217f39ed14505f71d6149219d1590c1b45ce7990b1",
+        "matches": true,
+        "mismatchNote": null
+      },
+      {
+        "path": "agent-tower-replica/TOWER-ONTOLOGY.md",
+        "evidenceIds": [
+          "ontology"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": true,
+        "storedSha256": [
+          "5150655cc7d9f1c4f2ea65433a4b2d83cc99a0788600f900c9d3e1e84623eccc"
+        ],
+        "actualSha256": "5150655cc7d9f1c4f2ea65433a4b2d83cc99a0788600f900c9d3e1e84623eccc",
+        "matches": true,
+        "mismatchNote": null
+      },
+      {
+        "path": "agent-tower-replica/INIT-FRAMEWORK.md",
+        "evidenceIds": [
+          "initfw"
+        ],
+        "exists": true,
+        "inVersionAnchorSet": true,
+        "storedSha256": [
+          "212a32b6df56e899d229b7f0593e57856bc81937ad0d0a0379be7a8ad642d228"
+        ],
+        "actualSha256": "212a32b6df56e899d229b7f0593e57856bc81937ad0d0a0379be7a8ad642d228",
+        "matches": true,
+        "mismatchNote": null
+      }
+    ]
+  },
+  "liveCrossCheck": {
+    "reachable": true,
+    "url": "http://127.0.0.1:4173/api/review/state",
+    "receiptCount": 8,
+    "itemCount": 7,
+    "matchedOpinionsCount": true,
+    "opinionItemIdsAllPresent": true,
+    "orphanItemIds": [],
+    "items": [
+      {
+        "id": "weekly-report",
+        "status": "recorded",
+        "latestReceiptId": "98fd566c-43f5-4af3-a87e-6aa021591028",
+        "latestDecision": "accept-partial"
+      },
+      {
+        "id": "context-trial",
+        "status": "recorded",
+        "latestReceiptId": "12c80e81-d0f0-488d-8231-eb0b9e699013",
+        "latestDecision": "support-trial"
+      },
+      {
+        "id": "verification-repair",
+        "status": "agent-work",
+        "latestReceiptId": null,
+        "latestDecision": null
+      },
+      {
+        "id": "sensitivity-review",
+        "status": "deferred",
+        "latestReceiptId": "f0b49332-cbf9-4fb6-af41-9094228174f0",
+        "latestDecision": "defer"
+      },
+      {
+        "id": "decision-worker",
+        "status": "agent-work",
+        "latestReceiptId": null,
+        "latestDecision": null
+      },
+      {
+        "id": "next-expansion",
+        "status": "recorded",
+        "latestReceiptId": "8f3e03e4-2800-45bf-94ce-1e764154d326",
+        "latestDecision": "support-trial"
+      },
+      {
+        "id": "world-overview",
+        "status": "agent-work",
+        "latestReceiptId": null,
+        "latestDecision": null
+      }
+    ]
+  },
+  "legacyFiles": [
+    {
+      "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/.review-data/opinions.jsonl",
+      "role": "legacy 评阅意见流水（append-only 只读）",
+      "exists": true,
+      "size": 10020,
+      "mtime": "2026-11-09T03:06:03.736Z",
+      "sha256": "127239519bbe2c4e520bd3b655d7a36af856d127b13d8b149b1db40040fdfbc0"
+    },
+    {
+      "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/.review-data/worker-ledger.jsonl",
+      "role": "legacy worker 执行回执（append-only 只读）",
+      "exists": true,
+      "size": 3996,
+      "mtime": "2026-11-09T02:57:10.254Z",
+      "sha256": "f75e46bc9035cb0a12d07346bf475c5cf33c0df39e7f73543e3578487b3af5d4"
+    },
+    {
+      "path": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/.review-data/.final-card.md",
+      "role": "叙事型终态卡（非账本，不作为状态事实源）",
+      "exists": true,
+      "size": 1698,
+      "mtime": "2026-11-08T16:57:02.698Z",
+      "sha256": "733d88e7c36ba84494acd7544801c23e710f506119ad01ab20fccaa013fbc403"
+    }
+  ],
+  "legacySchemaValidation": {
+    "serverValidates": "review-server.cjs receipts() 第 114 行要求 kind=local-review-opinion 且 id/requestId/itemId/version/requestHash/decision 齐全；worker validateReceipt 额外要求 executionAuthorized=false、scope=local-review-only、evidence 在白名单且 path 匹配。",
+    "opinionsAllValid": true,
+    "ledgerRowsAllResolve": true
+  },
+  "codeEvidence": {
+    "reviewServer": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/review-server.cjs",
+    "idempotency": [
+      {
+        "pattern": "const duplicate = oldRows.find",
+        "line": 332,
+        "text": "const duplicate = oldRows.find(r => r.requestId === input.requestId);"
+      },
+      {
+        "pattern": "if (duplicate)",
+        "line": 333,
+        "text": "if (duplicate) {"
+      },
+      {
+        "pattern": "idempotency_conflict",
+        "line": 334,
+        "text": "if (duplicate.requestHash !== requestHash) throw fail('idempotency_conflict', '同一请求编号不能更换决定内容', 409);"
+      }
+    ],
+    "versionAnchor": [
+      {
+        "pattern": "if (item.version !== input.version)",
+        "line": 340,
+        "text": "if (item.version !== input.version) throw fail('version_changed', '材料已更新。请刷新并重新审阅，原意见不会套用到新版本。', 409);"
+      },
+      {
+        "pattern": "already_recorded",
+        "line": 343,
+        "text": "if (item.latestReceipt && item.latestReceipt.decision !== 'defer') throw fail('already_recorded', '这个版本已有意见；不会重复记录', 409);"
+      }
+    ],
+    "worker": "/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/zcode-decision-worker.cjs",
+    "workerIdempotency": [
+      {
+        "pattern": "const processed = new Set((await readJsonl(WORKER_LEDGER))",
+        "line": 187,
+        "text": "const processed = new Set((await readJsonl(WORKER_LEDGER)).map(r => r.receiptId));"
+      },
+      {
+        "pattern": "if (r.id && processed.has(r.id)) continue",
+        "line": 208,
+        "text": "if (r.id && processed.has(r.id)) continue;"
+      },
+      {
+        "pattern": "const release = await acquireLock",
+        "line": 201,
+        "text": "const release = await acquireLock(path.join(DATA, '.worker.lock'));"
+      }
+    ],
+    "note": "review-server 以 requestId（同 requestId 更换内容 → idempotency_conflict 409）幂等；worker 以 worker-ledger 里出现过的 receiptId 去重（含被拒绝的，见 worker 头注释），并用 .worker.lock 跨进程互斥。"
+  },
+  "conclusion": {
+    "safeToMigrate": true,
+    "safeToMigrateMode": "read-only import + 以 worker-ledger 的 receiptId 集合做\"已消费\"闸门；插件只展示/引用 legacy 历史，不写回、不执行",
+    "safeToMigrateAutonomousReplay": false,
+    "safeToMigrateAutonomousReplayReason": "还有 1 条意见未被 worker 消费（sensitivity-review/defer）。若插件把它们当成\"待执行\"自动回放，就会出现 legacy → 插件的重复执行；而 legacy worker 对它们的态度是\"记录为 no_handler_recorded_only\"或直接跳过（defer 无 handler）。",
+    "preconditions": [
+      "插件只读 legacy：打开 opinions.jsonl / worker-ledger.jsonl 用只读句柄，绝不 append/truncate/chmod（否则破坏 4173 幂等前提）。",
+      "已消费集合必须取「legacy worker-ledger 全部 receiptId」的并集（含 v1/v2 两个 worker 的行），不能只取最新 worker 版本的行。",
+      "插件不要用当前源文件重新计算旧回执的 version/requestHash 再判有效性：历史锚定以回执内 version 为准（活文档本来就漂移）。",
+      "插件若要接受新决定，必须有自己的 requestId 幂等 + 版本锚（照搬 review-server.cjs 第 332–343 行语义），且不要写进 4173 的 .review-data。",
+      "未消费的 defer 意见（f0b49332-cbf9-4fb6-af41-9094228174f0）默认只显示\"待到插件侧重新征求 owner 决定\"，不得代 owner 执行。"
+    ],
+    "risks": [
+      {
+        "severity": "medium",
+        "id": "unconsumed-defer-replay",
+        "title": "最后一条 defer 意见未被消费，迁移时可能被误当待办自动执行",
+        "detail": "unconsumed=1：f0b49332-cbf9-4fb6-af41-9094228174f0（sensitivity-review/defer，2026-11-09T03:06:03.735Z）。legacy worker 没有 sensitivity-review+defer 的 handler（HANDLERS 仅 4 个映射），所以它若跑起来只会记录 no_handler_recorded_only 并占位。插件迁移应按\"未消费≠待执行\"处理。"
+      },
+      {
+        "severity": "medium",
+        "id": "dual-consumer-double-execution",
+        "title": "插件与 legacy worker 若同时被触发，可能对同一历史意见重复执行",
+        "detail": "幂等键在各自存储里：review-server 用 requestId（.review-data/opinions.jsonl），worker 用 receiptId（.review-data/worker-ledger.jsonl）。插件若用自己独立的 ledger 记录 \"已处理\"，两边互不可见 → 同一意见会被执行两次。迁移时必须把 legacy worker-ledger 的 receiptId 全量并入插件的已处理集合，或直接停用 legacy worker 并保留只读记录。"
+      },
+      {
+        "severity": "medium",
+        "id": "rejected-permanent-consumption",
+        "title": "worker 把\"被拒绝\"也计入已处理，历史拒绝不可自动重试",
+        "detail": "worker 头注释与第 206–213 行：先 append 拒绝行，receiptId 即进入 processed 集合，后续跳过。当前 rejected=0，但迁移后若要重新校验旧回执，应保留\"拒绝即占位\"的语义，避免把已拒绝的坏回执当新意见执行。"
+      },
+      {
+        "severity": "low",
+        "id": "stale-evidence-anchor",
+        "title": "活文档 sha 会漂移，迁移时不能用\"当前文件 sha\"覆盖历史锚",
+        "detail": "冻结产物（参与版本锚定的证据）sha 全部与回执记录一致（0 不一致）；活文档 1 个 sha 已漂移（ab-experiment/run-E/tasks/task-20261109-001/HANDOFF.md），按 review-server.cjs 第 204 行规则不参与版本锚定，属预期，迁移时保留回执内历史 sha 即可。"
+      },
+      {
+        "severity": "low",
+        "id": "append-only-not-fsynced-into-single-truth",
+        "title": "opinions.jsonl 是 append-only 本机流水，不是跨实例事实源",
+        "detail": "回执 actor=本机浏览器用户（非组织账号认证）、scope=local-review-only、delivery=not-connected、executionAuthorized=false：这些只证明\"本机记录过意见\"，不构成组织审批或生产授权。插件展示时必须保留这些限定，不能升格为审批凭证。"
+      },
+      {
+        "severity": "unknown",
+        "id": "plugin-contract-unknown",
+        "title": "插件侧数据契约未验证",
+        "detail": "本任务写作用域不含插件源码；插件是否会写自有 ledger、是否复用 legacy 目录、其幂等键设计均 unknown。上述安全的结论成立前提是插件遵守 preconditions。"
+      }
+    ],
+    "migrationPlan": [
+      "第 1 步（只读接入）：插件读 opinions.jsonl 只展示历史回执（标注 legacy 来源、4173 时间点、local-review-only 边界），不产生新回执。",
+      "第 2 步（去重闸门）：把 worker-ledger.jsonl 的 receiptId 集合作为 consumedSet；任何回放到界面的\"待决定\"卡片都先排除 consumedSet（含 unconsumed defer 也排除自动执行）。",
+      "第 3 步（新决定自留地）：插件自己的新意见写入 dsh-side 存储（不是 .review-data），用 requestId + version 双锚（照搬 review-server.cjs 语义），并保留 legacy 只读引用。",
+      "第 4 步（legacy 冻结）：确认插件接管后，把 .review-data 三件套按本报告 sha256 归档为只读快照（不删除、不改写），4173 仍可作为对照服务离线运行。"
+    ]
+  }
+}

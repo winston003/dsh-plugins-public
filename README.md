@@ -5,6 +5,7 @@ WarmByteStudio 的 DeepSeek Harness（DSH）插件集合仓库。
 | 插件 | 说明 | 版本 |
 | --- | --- | --- |
 | [orgdev-arch-lens](./orgdev-arch-lens/) | orgdev DEV 架构透镜：只读的全局与角色视角、问题链证据下钻、来源/新鲜度/缺失标注、快照前后对比 | 0.2.0-rc.1（候选） |
+| [agent-tower](./agent-tower/) | Agent 大楼 3D 工作台：复刻 4173 交互、Canvas 3D 园区与楼层空间、小人工位、待我决定评阅工作台、昼夜主题、小区地图、视角控制 | 0.1.0 |
 
 ## 目录约定
 
@@ -20,6 +21,14 @@ dsh-plugins/
 │   ├── lib/                # 采集、脱敏、快照、纯函数
 │   ├── test/               # node --test 单测（模型/快照/采集/Host/Client/UI 契约/证据状态）
 │   └── docs/evidence/      # 真实浏览器截图（v0.1.1 交付时）
+├── agent-tower/
+│   ├── package.json        # dsh-plugin-agent-tower 清单
+│   ├── cordis.patch.yml    # Loader 插入补丁
+│   ├── index.js            # Host 半：/dsh-tower/api/* 真实数据端点
+│   ├── client.js           # 浏览器半：3D Canvas 园区、楼层空间、小人工位、评阅工作台
+│   ├── host/               # 数据装配、评阅核心引擎、视角与联动逻辑
+│   ├── tests/              # 真实页面验证与评阅契约单测
+│   └── README.md           # 插件说明文档
 └── README.md
 ```
 

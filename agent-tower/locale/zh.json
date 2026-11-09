@@ -1,0 +1,10 @@
+{
+  "meta": {
+    "title": "Agent 大楼 3D 工作台",
+    "description": "在 DSH 内以 3D 园区查看真实登记工作区、会话小人、楼层交付与待我决定评阅；昼夜、地图、视角记忆与每层独立机位。"
+  },
+  "panel": {
+    "title": "Agent 大楼",
+    "subtitle": "3D 工作台"
+  }
+}
