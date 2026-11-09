@@ -37,9 +37,16 @@ class CDP {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   }
-  async until(expression, timeout = 25000) {
+  async until(expression, timeout = 30000) {
     const start = Date.now();
-    while (Date.now() - start < timeout) { if (await this.eval(expression)) return; await sleep(120); }
+    while (Date.now() - start < timeout) {
+      try {
+        if (await this.eval(expression)) return;
+      } catch (e) {
+        // 忽略重定向/刷新期间上下文被销毁的瞬间异常
+      }
+      await sleep(150);
+    }
     throw new Error('超时: ' + expression);
   }
   async mouseClick(x, y) {
@@ -79,6 +86,7 @@ class CDP {
   await cdp.call('Runtime.enable'); await cdp.call('Page.enable');
   await cdp.call('Emulation.setDeviceMetricsOverride', { width: 1560, height: 1000, deviceScaleFactor: 1, mobile: false });
   await cdp.call('Page.navigate', { url });
+  await sleep(3000);
   await cdp.until('document.readyState === "complete" && document.querySelectorAll("button").length > 5');
 
   console.log('1. 点击侧栏 Agent 大楼 3D 入口');
