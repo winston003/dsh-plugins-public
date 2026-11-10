@@ -8,12 +8,11 @@
  * side, a credential read or a write to another account.
  */
 import { join } from 'node:path'
-import { collectAll, DEFAULT_CONFIG, enrichEnvelopeWithPrDetail, fetchPrDetail } from './lib/collect.mjs'
+import { collectAll, DEFAULT_CONFIG, enrichEnvelopeWithPrDetail, fetchPrDetail, ontologyDetail } from './lib/collect.mjs'
+import { PLUGIN } from './lib/plugin-meta.mjs'
 import { createSnapshotStore } from './lib/snapshots.mjs'
 
 export const inject = ['webServer']
-
-const PLUGIN = { name: 'dsh-plugin-orgdev-arch-lens', version: '0.1.1' }
 
 function json(res, status, value) {
   const body = JSON.stringify(value)
@@ -170,6 +169,25 @@ export function apply(ctx, config = {}) {
         if (!enriched) return json(res, 502, { ok: false, error: 'enrich_failed' })
         if (cached) cached = enriched.envelope
         return json(res, 200, { ok: true, number, pr: enriched.pr, issues: enriched.issues, cached: Boolean(cached) })
+      }
+      if (path === '/arch-lens/api/ontology') {
+        // On-demand ontology node detail: the envelope ships ids, counts and the
+        // conformance verdicts only, so the long prose (attribute descriptions,
+        // operation steps, rule expressions, event payloads, report columns) is
+        // fetched for exactly the node a reader opened. Same gate, same
+        // fail-closed behaviour as every other route.
+        if (method !== 'GET') return json(res, 405, { ok: false, error: 'method_not_allowed' })
+        const id = String(url.searchParams.get('id') ?? '').trim()
+        if (!id) return json(res, 400, { ok: false, error: 'missing_id' })
+        if (!/^[A-Z]{2,4}-[A-Z0-9-]{3,64}$/.test(id)) return json(res, 400, { ok: false, error: 'bad_id' })
+        let detail
+        try {
+          detail = await ontologyDetail(id, { config: cfg })
+        } catch (error) {
+          return json(res, 502, { ok: false, error: 'unavailable', message: String(error?.message ?? error).slice(0, 200) })
+        }
+        if (!detail) return json(res, 404, { ok: false, error: 'unknown_id', id })
+        return json(res, 200, { ok: true, id, detail })
       }
       if (path === '/arch-lens/api/snapshots') {
         if (method === 'GET') {

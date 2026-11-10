@@ -237,3 +237,86 @@ test('the Connection gate is invoked on its service (this-bound) and rejects', a
   assert.equal(res.status, 401, 'a detached gate would throw and surface as 500')
   assert.equal(JSON.parse(res.body).error, 'unauthenticated')
 })
+
+// ---------------------------------------------------------------------------
+// On-demand ontology node detail. The cold envelope carries ids and counts only,
+// so the long prose is fetched for one node at a time through the same gate.
+// ---------------------------------------------------------------------------
+
+function seedOntology() {
+  const root = mkdtempSync(join(tmpdir(), 'oal-onto-'))
+  const merged = join(root, 'baseline', 'merged')
+  mkdirSync(merged, { recursive: true })
+  writeFileSync(join(merged, 'm1.json'), JSON.stringify({
+    model_type: 'OBJECT',
+    version: '2.2',
+    domain: '测试域',
+    aggregates: [{ id: 'OBJ-T-ACCOUNT', name: '账号', _cap: 'CAP-ADMIT', attributes: [{ name: 'accountId', description: '登录名' }], entities: [], valueObjects: [], _evidence: 'gateway/src/auth.js:1-2' }],
+    aggregate_associations: [],
+    data_dictionaries: [],
+  }))
+  writeFileSync(join(merged, '_evidence.json'), JSON.stringify({ note: 'test', nodes: { 'OBJ-T-ACCOUNT': { _cap: 'CAP-ADMIT', _evidence: 'gateway/src/auth.js:1-2' } } }))
+  return root
+}
+
+test('ontology route refuses a non-GET, a missing id and a path-shaped id', async () => {
+  const root = seedOntology()
+  try {
+    const ctx = fakeCtx()
+    apply(ctx, { ontologyPath: root })
+
+    const wrongMethod = fakeRes()
+    await ctx.routes[0].handler({ method: 'POST', url: '/arch-lens/api/ontology?id=OBJ-T-ACCOUNT', headers: { host: 'x' } }, wrongMethod)
+    assert.equal(wrongMethod.status, 405)
+
+    const missing = fakeRes()
+    await ctx.routes[0].handler({ method: 'GET', url: '/arch-lens/api/ontology', headers: { host: 'x' } }, missing)
+    assert.equal(missing.status, 400)
+    assert.equal(JSON.parse(missing.body).error, 'missing_id')
+
+    const traversal = fakeRes()
+    await ctx.routes[0].handler({ method: 'GET', url: '/arch-lens/api/ontology?id=../../etc/passwd', headers: { host: 'x' } }, traversal)
+    assert.equal(traversal.status, 400, 'a path-shaped id must never reach the filesystem')
+    assert.equal(JSON.parse(traversal.body).error, 'bad_id')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('ontology route returns one node detail and 404s an unknown id', async () => {
+  const root = seedOntology()
+  try {
+    const ctx = fakeCtx()
+    apply(ctx, { ontologyPath: root })
+
+    const known = fakeRes()
+    await ctx.routes[0].handler({ method: 'GET', url: '/arch-lens/api/ontology?id=OBJ-T-ACCOUNT', headers: { host: 'x' } }, known)
+    assert.equal(known.status, 200)
+    const body = JSON.parse(known.body)
+    assert.equal(body.ok, true)
+    assert.equal(body.detail.kind, 'aggregate')
+    assert.equal(body.detail.attributes[0].description, '登录名', 'the detail is where the long prose lives')
+
+    const unknown = fakeRes()
+    await ctx.routes[0].handler({ method: 'GET', url: '/arch-lens/api/ontology?id=OBJ-T-NOWHERE', headers: { host: 'x' } }, unknown)
+    assert.equal(unknown.status, 404)
+    assert.equal(JSON.parse(unknown.body).error, 'unknown_id')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('ontology route applies the Connection gate before touching the filesystem', async () => {
+  const root = seedOntology()
+  try {
+    const ctx = fakeCtx()
+    ctx.get = (name) => (name === 'connection' ? { requestRejection: () => 401 } : undefined)
+    apply(ctx, { ontologyPath: root })
+    const res = fakeRes()
+    await ctx.routes[0].handler({ method: 'GET', url: '/arch-lens/api/ontology?id=OBJ-T-ACCOUNT', headers: { host: 'x' } }, res)
+    assert.equal(res.status, 401)
+    assert.equal(JSON.parse(res.body).error, 'unauthenticated')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

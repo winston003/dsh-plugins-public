@@ -16,7 +16,7 @@
  */
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { readFile, readdir, stat } from 'node:fs/promises'
 import http from 'node:http'
@@ -34,6 +34,17 @@ import {
   ROLE_LABELS,
   SCHEMA_VERSION,
 } from './model.mjs'
+import {
+  buildAnchorIndex,
+  buildOntologyDetail,
+  buildOntologySection,
+  capabilitiesForPaths,
+  ONTOLOGY_FILES,
+  ONTOLOGY_VIEWS,
+  resolveOntologyModels,
+  resolveOntologyPath,
+} from './ontology.mjs'
+import { PLUGIN_NAME, PLUGIN_VERSION } from './plugin-meta.mjs'
 
 export const OPS_CLIENT = '/opt/orgdev-ops-client'
 // The checkout path is deployment-specific: prefer an explicit override, then
@@ -60,6 +71,9 @@ export const DEFAULT_CONFIG = {
   // GitHub PR file/commit details are the slowest source; load them on
   // intent (triage view / PR drawer) instead of on every cold snapshot.
   deferPrDetails: true,
+  // The baseline ontology lives next to the checkout. Resolved through
+  // `resolveOntologyPath` so an override wins and the default probes.
+  ontologyPath: undefined,
 }
 
 export const DEFAULT_WORK_ACCOUNTS = ['winston003', 'demo-director', 'demo-a', 'demo-b']
@@ -72,11 +86,21 @@ export function resolveEnvironment(config = {}) {
   const dshHome = config.dshHome || process.env.DSH_HOME || '/data/dsh'
   const profileName = config.profileName || process.env.DSH_PROFILE || 'webnative'
   const builtinSkillsDir = join(process.env.DSH_ROOT || '/opt/dsh', 'node_modules/@deepseek-ai/dsh-agent-preset/skills')
+  const repoPath = config.repoPath || defaultRepoPath()
   return {
     dshHome,
     profileName,
     profileDir: config.profileDir || process.env.DSH_PROFILE_DIR || join(dshHome, 'profiles', profileName),
-    repoPath: config.repoPath || defaultRepoPath(),
+    repoPath,
+    // An explicit `ontologyPath` wins; otherwise probe `<repoPath>/ontology` and
+    // the same checkout under $HOME. `null` means "not wired", which the lens
+    // reports as unconfigured instead of pretending the model is empty.
+    ontologyPath: resolveOntologyPath({
+      config: { ontologyPath: config.ontologyPath, repoPath },
+      env: process.env,
+      home: homedir(),
+      exists: (candidate) => { try { return statSync(candidate).isDirectory() } catch { return false } },
+    }),
     opsClientDir: config.opsClientDir || OPS_CLIENT,
     budgetGrantPath: config.budgetGrantPath || '/run/orgdev-budget/grant.json',
     healthUrl: config.healthUrl || process.env.DSH_WEB_URL || 'http://127.0.0.1:7001',
@@ -109,6 +133,24 @@ const TTL = {
   plugins: 60 * 60_000,
   permissions: 60 * 60_000,
   skills: 60 * 60_000,
+  ontology: 5 * 60_000,
+}
+
+/**
+ * Map an inventory freshness value onto what it actually proves about container
+ * state.
+ *
+ * The previous mapping was `expired ? 'stale' : 'fresh'`, which turned a
+ * *missing* inventory (`unavailable`, `denied`, or no inventory at all) into a
+ * `fresh` claim. A container row whose only source is an unreadable snapshot
+ * proves nothing, so it must read `unknown`.
+ */
+export function inventoryStatus(status) {
+  if (status === 'fresh') return 'fresh'
+  if (status === 'stale' || status === 'expired') return 'stale'
+  if (status === 'unavailable' || status === 'denied') return 'unavailable'
+  if (status === 'partial') return 'partial'
+  return 'unknown'
 }
 
 function run(command, args, { timeoutMs = 20_000 } = {}) {
@@ -153,6 +195,23 @@ function probe(url, timeoutMs = 2_500) {
     })
     req.on('error', (error) => resolve({ ok: false, status: 0, error: error.message }))
   })
+}
+
+/**
+ * The envelope carries the anchor map as `[{ path, caps }]`, which is all a
+ * reader needs and a fraction of the 177-node detail. The pure attribution
+ * helpers want the richer `byPath` shape, so adapt it in one place.
+ *
+ * Rows, not an object keyed by path: `console-cookie.js` is a source file name,
+ * and a key-based redactor would replace its value with `[redacted]`.
+ */
+function anchorIndexFromEnvelope(anchorIndex) {
+  const byPath = {}
+  for (const row of Array.isArray(anchorIndex) ? anchorIndex : []) {
+    if (!row || typeof row.path !== 'string') continue
+    byPath[row.path] = { path: row.path, caps: Array.isArray(row.caps) ? row.caps : [], nodes: [] }
+  }
+  return { byPath }
 }
 
 function source(id, label, init) {
@@ -779,6 +838,146 @@ async function collectHealth(config = {}) {
   })
 }
 
+/**
+ * Read the baseline ontology and check it against the checkout it describes.
+ *
+ * Only JSON artefacts are read: the six merged views, the node-level evidence
+ * sidecar, the generator's quality/verify/validation reports and — purely as a
+ * drift-checking subject — the generated viewer graph. No YAML parser and no
+ * new dependency, because `yaml/m5-actor-model.yaml` duplicates what M2
+ * `requiredPermissions` already declares mechanically.
+ *
+ * The 60 anchored source files are measured once (existence + line count) so
+ * `gateway/src/auth-store.js:301-324` can be called true or false instead of
+ * being echoed as if it had been verified.
+ */
+async function collectOntology(config = {}) {
+  const collectedAt = new Date().toISOString()
+  const env = resolveEnvironment(config)
+  const root = env.ontologyPath
+  if (!root) {
+    return source('ontology', '业务本体基线', {
+      status: 'unconfigured',
+      collectedAt,
+      ttlMs: TTL.ontology,
+      origin: '未配置 ontologyPath',
+      scope: '期望位置：<repoPath>/ontology 或 ~/workspace/ainativeorg-dev/ontology',
+      note: '没有可读的本体目录；不渲染空模型，也不补样例数据。',
+      summary: '本体未接入',
+    })
+  }
+  const baseline = join(root, 'baseline')
+  const readJson = async (relative) => {
+    const raw = await readFile(join(baseline, relative), 'utf8')
+    return JSON.parse(raw)
+  }
+  const tryRead = async (relative) => { try { return await readJson(relative) } catch { return null } }
+
+  const models = {}
+  for (const key of ONTOLOGY_VIEWS) {
+    models[key] = await tryRead(ONTOLOGY_FILES[key].replace(/^baseline\//, ''))
+  }
+  const loadedViews = Object.values(models).filter(Boolean).length
+  if (loadedViews === 0) {
+    return source('ontology', '业务本体基线', {
+      status: 'unavailable',
+      collectedAt,
+      ttlMs: TTL.ontology,
+      origin: baseline,
+      scope: root,
+      error: '六个视图都读不到',
+      summary: '本体目录存在但 merged/*.json 不可读',
+    })
+  }
+
+  const [evidence, quality, verify, validation, viewer] = await Promise.all([
+    tryRead('merged/_evidence.json'),
+    tryRead('quality-report.json'),
+    tryRead('verify-report.json'),
+    tryRead('yaml/validation-report.json'),
+    tryRead('yaml/ontology-model.json'),
+  ])
+
+  const anchorIndex = buildAnchorIndex(evidence)
+
+  // One pass over the anchored files: existence + line count. A missing
+  // checkout leaves `anchorFiles` null, which the pure layer reports as
+  // `unknown` rather than a fabricated failure.
+  let anchorFiles = null
+  let baselineAt = null
+  try { baselineAt = (await stat(join(baseline, 'merged', '_evidence.json'))).mtime.toISOString() } catch {}
+  if (env.repoPath) {
+    anchorFiles = {}
+    await Promise.all(anchorIndex.paths.map(async (path) => {
+      try {
+        const full = join(env.repoPath, path)
+        const text = await readFile(full, 'utf8')
+        anchorFiles[path] = { exists: true, lines: text.split('\n').length }
+      } catch {
+        anchorFiles[path] = { exists: false, lines: 0 }
+      }
+    }))
+  }
+
+  // Source drift: which anchored files are dirty, and how far the modelled
+  // subtree has moved past the baseline. Read-only git, same commands the git
+  // source already runs.
+  let sourceDrift = { status: 'unknown', note: '仓库不可读；不推断源码漂移' }
+  if (env.repoPath && anchorFiles) {
+    const [statusResult, lastCommit] = await Promise.all([
+      run('git', ['-C', env.repoPath, 'status', '--porcelain', '--untracked-files=all', '--', 'gateway/src'], { timeoutMs: 10_000 }),
+      run('git', ['-C', env.repoPath, 'log', '-1', '--format=%cI', '--', 'gateway/src'], { timeoutMs: 10_000 }),
+    ])
+    if (statusResult.ok) {
+      const dirty = statusResult.stdout
+        .split('\n')
+        .map((line) => line.slice(3).trim())
+        .filter(Boolean)
+      const changedAnchored = anchorIndex.paths.filter((path) => dirty.some((entry) => entry === path || entry.endsWith(`/${path}`)))
+      const lastCommitAt = lastCommit.ok ? lastCommit.stdout.trim() || null : null
+      const aheadMs = baselineAt && lastCommitAt ? Date.parse(lastCommitAt) - Date.parse(baselineAt) : null
+      sourceDrift = {
+        status: changedAnchored.length > 0 || (Number.isFinite(aheadMs) && aheadMs > 0) ? 'attention' : 'pass',
+        baselineAt,
+        lastCommitAt,
+        changedAnchored,
+        changedCount: changedAnchored.length,
+        note: changedAnchored.length > 0
+          ? `${changedAnchored.length} 个被本体锚定的文件有未提交改动`
+          : '被锚定的文件没有未提交改动',
+      }
+    }
+  }
+
+  const section = buildOntologySection({ models, evidence, quality, verify, validation, viewer, anchorFiles, sourceDrift, collectedAt })
+  const counts = section.meta?.counts ?? {}
+  return source('ontology', '业务本体基线', {
+    status: section.status,
+    collectedAt,
+    ageMs: 0,
+    ttlMs: TTL.ontology,
+    origin: baseline,
+    scope: `${root}（只读）`,
+    note: section.note ?? '',
+    summary: section.status === 'unconfigured'
+      ? '本体未接入'
+      : `${counts.aggregates} 聚合 / ${counts.behaviors} 行为 / ${counts.rules} 规则 / ${counts.events} 事件 / ${counts.scenarios} 场景 / ${counts.reports} 报表；证据锚点 ${counts.anchorRefs}/${counts.anchorFiles} 文件`,
+    data: { section, models },
+  })
+}
+
+/** On-demand node detail for `/arch-lens/api/ontology?id=`. The cold envelope
+ *  deliberately carries ids and counts only, so the long prose is fetched per
+ *  node exactly like PR detail is. */
+export async function ontologyDetail(id, { config = {} } = {}) {
+  const env = resolveEnvironment(config)
+  if (!env.ontologyPath) return null
+  const baseline = join(env.ontologyPath, 'baseline')
+  const models = resolveOntologyModels((relative) => JSON.parse(readFileSync(join(baseline, relative), 'utf8')))
+  if (Object.values(models).every((view) => !view)) return null
+  return buildOntologyDetail(models, id)
+}
+
 // The git source object always exists; its 'data' only exists when the
 // checkout was actually read. A missing checkout must read as unknown, never
 // throw (regression: /snapshot returned 500 with "Cannot read properties of
@@ -845,6 +1044,8 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
   const skills = byId.skills
   const agents = byId.agents
   const health = byId.health
+  const ontologySource = byId.ontology
+  const ontology = ontologySource?.data?.section ?? null
 
   const issues = github?.data?.issues ?? []
   const prs = github?.data?.prs ?? []
@@ -852,15 +1053,30 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
   const openPrs = prs.filter((pr) => pr.state === 'open' && !pr.isDraft)
   const focusIssue = openIssues.find((issue) => issue.number === 15) ?? openIssues.slice().sort((a, b) => b.linkedPrs.length - a.linkedPrs.length)[0] ?? null
 
-  const components = COMPONENTS.map((component) => ({
-    id: component.id,
-    name: component.name,
-    layer: component.layer,
-    container: component.container ?? null,
-    issueNumbers: issues.filter((issue) => (issue.components ?? []).includes(component.id)).map((issue) => issue.number),
-    prNumbers: prs.filter((pr) => (pr.components ?? []).includes(component.id)).map((pr) => pr.number),
-    state: buildComponentState(component, git, inventory, controller, github),
-  }))
+  // Capability attribution is read off the ontology's evidence anchors, not off
+  // an ownership metadata feed: it is a declared inference and the UI labels it.
+  const anchorIndex = anchorIndexFromEnvelope(ontology?.anchorIndex)
+  // Which capability domains a component's anchored files cover. Only anchored
+  // files count: an unanchored path contributes nothing rather than a guess.
+  const anchoredByComponent = {}
+  for (const path of Object.keys(anchorIndex.byPath)) {
+    const componentId = componentForPath(path)
+    ;(anchoredByComponent[componentId] ?? (anchoredByComponent[componentId] = [])).push(path)
+  }
+  const components = COMPONENTS.map((component) => {
+    const attribution = capabilitiesForPaths(anchoredByComponent[component.id] ?? [], anchorIndex)
+    return {
+      id: component.id,
+      name: component.name,
+      layer: component.layer,
+      container: component.container ?? null,
+      issueNumbers: issues.filter((issue) => (issue.components ?? []).includes(component.id)).map((issue) => issue.number),
+      prNumbers: prs.filter((pr) => (pr.components ?? []).includes(component.id)).map((pr) => pr.number),
+      capabilities: attribution.caps,
+      capabilityFiles: attribution.matched.length,
+      state: buildComponentState(component, git, inventory, controller, github),
+    }
+  })
 
   const controllerCounts = controller?.data?.counts ?? {}
   const controllerTotal = Object.values(controllerCounts).reduce((sum, value) => sum + value, 0)
@@ -896,6 +1112,9 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
       label: '飞书运维入口',
       kind: 'entry',
       status: 'partial',
+      // Nothing here probes the bot channel: the row is a declaration read off
+      // the profile's plugin list, so the UI must not render it as a measurement.
+      declared: true,
       meta: 'dsh-superagent-feishu',
       summary: '插件已选入 profile；bot 通道未验证',
       sourceId: 'plugins',
@@ -930,6 +1149,7 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
       label: 'superagent 接单/观察',
       kind: 'agent',
       status: 'fresh',
+      declared: true,
       meta: 'dsh-superagent',
       summary: 'GitHub 接单与观察插件；权限走固定接口',
       sourceId: 'plugins',
@@ -945,7 +1165,7 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
       label: 'orgdev 架构透镜（本插件）',
       kind: 'plugin',
       status: health?.data?.apiAlive ? 'fresh' : 'partial',
-      meta: '0.1.0',
+      meta: PLUGIN_VERSION,
       summary: '只读 HTTP 采集 + 侧栏页面；不执行变更',
       sourceId: 'health',
       evidence: [{ kind: 'verified', text: '本插件 API 自检', source: 'health', at: health?.collectedAt }],
@@ -1028,6 +1248,10 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
     },
   ]
 
+  // A container row only knows what the fixed snapshot recorded. When that
+  // snapshot is expired, stale, unavailable or simply absent, the row must not
+  // claim `fresh` — `inventoryStatus` is the single mapping for that.
+  const containerStatus = inventoryStatus(inventory?.status)
   const containerNodes = (inventory?.data?.containers ?? [])
     .filter((item) => item.service && ['gateway', 'ops-control', 'converter'].includes(item.service))
     .map((item) => ({
@@ -1035,7 +1259,7 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
       layer: 'infra',
       label: item.service,
       kind: 'container',
-      status: inventory?.status === 'expired' ? 'stale' : 'fresh',
+      status: containerStatus,
       meta: String(item.imageId).slice(0, 19),
       summary: `${item.state} · ${item.service} · 注册 ${item.registered}`,
       sourceId: 'inventory',
@@ -1048,11 +1272,13 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
     layer: 'infra',
     label: '工作容器 work-*',
     kind: 'container',
-    status: inventory?.status === 'expired' ? 'stale' : 'fresh',
+    status: containerStatus,
     meta: `${workContainers.length} 个`,
     summary: workContainers.length
-      ? `${workContainers.length} 个授权账号容器 · ${workContainers.filter((item) => item.state === 'running').length} 运行 / ${workContainers.filter((item) => item.state !== 'running').length} 非运行`
-      : '巡检中没有授权账号的工作容器',
+      ? `${workContainers.length} 个授权账号容器 · ${workContainers.filter((item) => item.state === 'running').length} 运行 / ${workContainers.filter((item) => item.state !== 'running').length} 非运行${containerStatus === 'fresh' ? '' : '（快照不是新鲜数据）'}`
+      : containerStatus === 'fresh'
+        ? '巡检中没有授权账号的工作容器'
+        : '巡检快照不可用，本页不知道工作容器状态',
     sourceId: 'inventory',
     evidence: [{ kind: 'stale', text: `工作容器状态来自 ${inventory?.data?.collectedAt} 的巡检快照`, source: 'inventory', at: inventory?.collectedAt }],
   }
@@ -1097,6 +1323,20 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
     { id: 'other-accounts', label: '其他账号会话/数据', status: 'denied', detail: '按 OPS-ACCOUNT.md 不读取其他账号实例、会话与数据；本插件不采集。' },
     { id: 'fresh-inventory', label: '新鲜巡检采集', status: 'unconfigured', detail: 'DEV 内固定接口只能 read；新采集需可信管理侧 publish，本插件不触发。' },
     { id: 'history', label: '完整历史', status: 'partial', detail: '快照从本插件安装后开始记录；安装前的状态没有快照，不能用今天的数据补造。' },
+    {
+      id: 'ontology-role-model',
+      label: '权限 ↔ 角色映射',
+      status: ontology?.declarations ? 'unconfigured' : (ontologySource ? 'partial' : 'unconfigured'),
+      detail: '本体 M5 的 actors / roles / permissionGroups 均为空，39 条权限 dataScope 全为 ALL：权限能列出来，但谁被授予哪条权限没有建模，业务授权待人审。透镜不推断角色。',
+    },
+    {
+      id: 'ontology-projection-drift',
+      label: '本体投影图 ↔ 权威模型',
+      status: ontology?.conformance?.projection?.status === 'fail' ? 'partial' : ontology?.conformance?.projection?.status === 'pass' ? 'fresh' : 'unconfigured',
+      detail: ontology?.conformance?.projection?.status === 'fail'
+        ? '生成出来的 viewer 关系图与六个权威视图不一致（多出/漏掉边，或并列关联被折叠）。以 merged/*.json 为准，投影图只作校验对象。'
+        : '未发现投影图与权威模型的差异；投影图仍不是权威来源。',
+    },
   ]
 
   const summary = {
@@ -1128,6 +1368,7 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
       ops: '哪些数据新鲜，哪些过期，哪些接口没接？',
       triage: '从问题能否走到受影响组件、原始证据与未知项？',
       supervisor: '哪些是建议、哪些需要人决定，权限边界是什么？',
+      ontology: '业务对象、行为、规则、事件、场景各是什么，证据指向哪段源码？模型自身是否自洽？',
     }[id],
     issues: id === 'global' || id === 'supervisor' ? [] : openIssues.filter((issue) => issue.role === id).map((issue) => issue.number).slice(0, 6),
     focusIssue: focusIssue?.number ?? null,
@@ -1135,7 +1376,7 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
 
   return {
     schemaVersion: SCHEMA_VERSION,
-    plugin: { name: 'dsh-plugin-orgdev-arch-lens', version: '0.1.1' },
+    plugin: { name: PLUGIN_NAME, version: PLUGIN_VERSION },
     collectedAt: new Date(now).toISOString(),
     summary,
     sources: sources.map(({ data, ...rest }) => ({ ...rest, data: data ? { keys: Object.keys(data) } : null })),
@@ -1147,6 +1388,11 @@ export function buildEnvelope({ config, ctx, sources, now = Date.now() }) {
     components,
     focusIssue: focusIssue?.number ?? null,
     permissions: permissions?.data ? { ...permissions.data, sourceId: 'permissions', collectedAt: permissions.collectedAt } : null,
+    ontology,
+    // Declared exclusions are not gaps: the domain model says on purpose that it
+    // does not build these. Keeping them in their own list stops a reader from
+    // scoring an explicit boundary decision as an omission.
+    exclusions: ontology?.exclusions ?? [],
     skills: skills?.data?.skills ?? [],
     flow: FLOW_STEPS,
     gaps,
@@ -1179,7 +1425,7 @@ const FLOW_STEPS = [
 
 export async function collectAll({ config = DEFAULT_CONFIG, ctx = null, now = Date.now() } = {}) {
   const started = Date.now()
-  const [inventory, controller, budget, git, github, plugins, permissions, skills, agents, health] = await Promise.all([
+  const [inventory, controller, budget, git, github, plugins, permissions, skills, agents, health, ontology] = await Promise.all([
     collectInventory(config).catch((error) => source('inventory', '固定巡检快照', { status: 'unavailable', error: error.message, summary: '采集异常' })),
     collectController(config).catch((error) => source('controller', '控制层检查', { status: 'unavailable', error: error.message, summary: '采集异常' })),
     collectBudget(config).catch((error) => source('budget', '预算租约', { status: 'unavailable', error: error.message, summary: '采集异常' })),
@@ -1190,8 +1436,9 @@ export async function collectAll({ config = DEFAULT_CONFIG, ctx = null, now = Da
     collectSkills(config).catch((error) => source('skills', '技能场景', { status: 'unavailable', error: error.message, summary: '采集异常' })),
     collectAgents(ctx, config).catch((error) => source('agents', 'Agent 运行时', { status: 'unavailable', error: error.message, summary: '采集异常' })),
     collectHealth(config).catch((error) => source('health', 'DSH Web 与插件自身', { status: 'unavailable', error: error.message, summary: '采集异常' })),
+    collectOntology(config).catch((error) => source('ontology', '业务本体基线', { status: 'unavailable', error: error.message, summary: '采集异常' })),
   ])
-  const sources = [inventory, controller, budget, git, github, plugins, permissions, skills, agents, health]
+  const sources = [inventory, controller, budget, git, github, plugins, permissions, skills, agents, health, ontology]
   const envelope = buildEnvelope({ config, ctx, sources, now })
   envelope.durationMs = Date.now() - started
   return redact(envelope)
@@ -1217,6 +1464,10 @@ export function enrichEnvelopeWithPrDetail(envelope, detail) {
     counts.set(id, (counts.get(id) ?? 0) + 1)
   }
   const fileComponents = [...counts.entries()].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count)
+  // The same changed files, read against the ontology's evidence anchors: which
+  // capability domains this PR actually touches. Declared inference, labelled as
+  // such in the drawer; a file with no anchor contributes nothing.
+  const capabilityRows = capabilitiesForPaths(files, anchorIndexFromEnvelope(envelope.ontology?.anchorIndex))
   const mergedPr = {
     ...target,
     detailStatus: 'ok',
@@ -1224,6 +1475,9 @@ export function enrichEnvelopeWithPrDetail(envelope, detail) {
     files,
     fileComponents,
     components: fileComponents.map((row) => row.id),
+    capabilities: capabilityRows.caps,
+    capabilityFiles: capabilityRows.matched.map((row) => ({ path: row.path, caps: row.caps })),
+    capabilityAmbiguous: capabilityRows.ambiguous,
     headRefOid: detail.headRefOid ?? target.headRefOid,
     mergeCommit: detail.mergeCommit?.oid ?? target.mergeCommit,
     state: String(detail.state ?? target.state).toLowerCase(),

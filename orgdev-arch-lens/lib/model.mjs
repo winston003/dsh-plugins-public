@@ -9,10 +9,11 @@
 
 export const SCHEMA_VERSION = 1
 
-export const ROLE_IDS = ['global', 'architect', 'developer', 'ops', 'triage', 'supervisor']
+export const ROLE_IDS = ['global', 'ontology', 'architect', 'developer', 'ops', 'triage', 'supervisor']
 
 export const ROLE_LABELS = {
   global: '全局',
+  ontology: '业务本体',
   architect: '架构师',
   developer: '开发者',
   ops: '运维',
@@ -253,5 +254,28 @@ export function comparisonFacts(payload) {
   put('git.head', payload?.git?.head)
   put('git.dirtyCount', payload?.git?.dirtyCount)
   put('permissions.sha256', payload?.permissions?.sha256)
+  // Ontology facts are scalars on purpose: the model itself is a large array set
+  // and diffing it field by field is unreadable. What a reader needs from a
+  // comparison is whether the shape, the verdicts and the model's own quality
+  // score moved.
+  const ontology = payload?.ontology
+  put('ontology.status', ontology?.status)
+  put('ontology.verdict', ontology?.verdict)
+  for (const [key, value] of Object.entries(ontology?.meta?.counts ?? {})) put(`ontology.counts.${key}`, value)
+  put('ontology.conformance.anchors.status', ontology?.conformance?.anchors?.status)
+  put('ontology.conformance.anchors.refs', ontology?.conformance?.anchors?.refs)
+  put('ontology.conformance.anchors.missingCount', ontology?.conformance?.anchors?.missingCount)
+  put('ontology.conformance.anchors.beyondCount', ontology?.conformance?.anchors?.beyondCount)
+  put('ontology.conformance.references.status', ontology?.conformance?.references?.status)
+  put('ontology.conformance.references.total', ontology?.conformance?.references?.total)
+  put('ontology.conformance.projection.status', ontology?.conformance?.projection?.status)
+  put('ontology.conformance.reverseIndex.status', ontology?.conformance?.reverseIndex?.status)
+  put('ontology.conformance.sourceDrift.status', ontology?.conformance?.sourceDrift?.status)
+  put('ontology.conformance.sourceDrift.changedCount', ontology?.conformance?.sourceDrift?.changedCount)
+  put('ontology.quality.score', ontology?.quality?.score)
+  put('ontology.quality.errors', ontology?.quality?.errors)
+  put('ontology.quality.warnings', ontology?.quality?.warnings)
+  put('ontology.declarations.actorsEmpty', ontology?.declarations?.actorsEmpty)
+  put('ontology.declarations.rolesEmpty', ontology?.declarations?.rolesEmpty)
   return facts
 }

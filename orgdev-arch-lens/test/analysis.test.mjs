@@ -109,7 +109,7 @@ test('fault analysis classifies cross-layer edges and ignores dangling ones', ()
   assert.equal(faults.crossEdges[0].delta, 2)
 })
 
-test('priority list puts unavailable sources and denied gaps first', () => {
+test('priority list leads with an unreadable source, then the focus issue, then open gaps', () => {
   const { buildScope, analyzeFaults, priorityItems } = loadBundle().__internals
   const data = envelope()
   const scope = buildScope(data)
@@ -117,14 +117,61 @@ test('priority list puts unavailable sources and denied gaps first', () => {
   const { items, total } = priorityItems(data, scope, faults)
   assert.ok(items.length <= 4, 'capped so the ledger stays readable')
   assert.ok(total >= items.length)
+  // A live failure is news; a policy wall is a known boundary. Failures lead.
   assert.match(items[0].title, /来源不可用/)
   assert.equal(items[0].tone, 'bad')
   assert.equal(items[0].selection.kind, 'source')
-  assert.match(items[1].title, /无权限/)
-  assert.equal(items[1].selection.kind, 'gap')
-  assert.ok(items.some((item) => /开放问题/.test(item.title)))
-  const titles = items.map((item) => item.title).join(' | ')
-  assert.match(titles, /构建↔提交|缺口/)
+  assert.match(items[1].title, /开放问题/)
+  assert.match(items[2].title, /缺口/)
+  // The denied gap exists in the candidate set but must not take a slot while
+  // anything fresher is wrong; it is the tail of the ordering, not its head.
+  assert.ok(!items.some((item) => /无权限|按边界不读/.test(item.title)), 'the static wall never leads')
+})
+
+test('priority list ranks a controller failure above an expired snapshot', () => {
+  const { buildScope, analyzeFaults, priorityItems } = loadBundle().__internals
+  const data = envelope()
+  data.sources = data.sources.map((source) => ({ ...source, status: 'fresh' }))
+  data.controller = { counts: { fail: 2 } }
+  const { items } = priorityItems(data, buildScope(data), analyzeFaults(data))
+  assert.match(items[0].title, /控制层检查失败/)
+  assert.match(items[1].title, /巡检快照已过期/)
+  assert.equal(items[0].tone, 'bad')
+})
+
+test('priority list says the snapshot is unreadable instead of inferring normal', () => {
+  const { buildScope, analyzeFaults, priorityItems } = loadBundle().__internals
+  const data = envelope()
+  data.sources = data.sources.map((source) => (source.id === 'inventory' ? { ...source, status: 'unavailable' } : { ...source, status: 'fresh' }))
+  data.inventory = null
+  data.ontology = { status: 'fresh' }
+  data.issues = []
+  data.focusIssue = null
+  const { items } = priorityItems(data, buildScope(data), analyzeFaults(data))
+  assert.match(items[0].title, /来源不可用/)
+  assert.ok(items.some((item) => /巡检快照不可读/.test(item.title)), 'a missing inventory gets its own honest line')
+})
+
+test('priority list surfaces ontology conformance failures under runtime failures', () => {
+  const { buildScope, analyzeFaults, priorityItems } = loadBundle().__internals
+  const data = envelope()
+  data.sources = data.sources.map((source) => ({ ...source, status: 'fresh' }))
+  data.inventory = { status: 'fresh', collectedAt: '2026-11-09T07:00:00.000Z' }
+  data.ontology = {
+    status: 'partial',
+    conformance: {
+      anchors: { status: 'pass', refs: 275, files: 60, missingCount: 0, beyondCount: 0 },
+      references: { status: 'pass', total: 0, ids: {} },
+      reverseIndex: { status: 'pass', events: 20, producers: 20, consumers: 17 },
+      projection: { status: 'fail', offenders: [{ type: 'produces', extra: ['A>B'], missing: [], collapsed: [] }] },
+      sourceDrift: { status: 'pass' },
+    },
+  }
+  const { items } = priorityItems(data, buildScope(data), analyzeFaults(data))
+  const conformance = items.find((item) => /本体一致性/.test(item.title))
+  assert.ok(conformance, 'a failed conformance check must be surfaced, not buried')
+  assert.equal(conformance.selection.kind, 'ontology')
+  assert.match(conformance.detail, /投影图与权威模型一致/)
 })
 
 test('priority list is ordered by severity weight, not array order', () => {

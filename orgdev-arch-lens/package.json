@@ -24,7 +24,7 @@
     "README.md"
   ],
   "scripts": {
-    "test": "node --test test/model.test.mjs test/snapshots.test.mjs test/collect.test.mjs test/host.test.mjs test/client.test.mjs test/ui-contract.test.mjs test/evidence-state.test.mjs test/analysis.test.mjs test/boundary.test.mjs"
+    "test": "node --test test/model.test.mjs test/snapshots.test.mjs test/collect.test.mjs test/host.test.mjs test/client.test.mjs test/ui-contract.test.mjs test/evidence-state.test.mjs test/analysis.test.mjs test/boundary.test.mjs test/ontology.test.mjs test/ontology-view.test.mjs"
   },
   "dsh": {
     "bundle": {

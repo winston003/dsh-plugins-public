@@ -164,6 +164,9 @@ window.__ModuleLoader__.load({
       if (!node) return { state: 'unknown', text: '未知' }
       if (node.ghost) return { state: 'unknown', text: '无证据' }
       const s = node.status
+      // A `declared` row was read off a manifest, not measured. Rendering it on
+      // the same axis as a measurement is how a claim becomes a fact by layout.
+      if (node.declared) return { state: 'unknown', text: '声明 · 未探测' }
       const state = displayState(s)
       const text = displayText(s)
       if ((s === 'fresh' || s === 'ok') && !DATA_PLANE_KINDS.has(node.kind) && !String(node.id ?? '').startsWith(DATA_PLANE_PREFIX)) {
@@ -893,10 +896,14 @@ window.__ModuleLoader__.load({
       return { ...base, layers, nodes, edges }
     }
 
-    /** "What should I look at first": unavailable/expired sources, denied gaps,
-     *  expired inventory, the focus issue, controller failures, unconfigured
-     *  gaps and stale sources. Aggregated, ordered, capped; each item is
-     *  clickable when a target exists. */
+    /** "What should I look at first".
+     *
+     *  Ordering rationale: a failing check and an unreadable source are news; a
+     *  static policy wall ("this is not ours to read, by design") is a permanent,
+     *  already-known boundary. Ranking the wall above a live failure told a reader
+     *  to look away from the thing that just broke, so failures lead, the wall
+     *  trails, and ontology conformance failures sit just under the runtime
+     *  failures they explain. */
     function priorityItems(data, scope, faults) {
       const candidates = []
       const sources = data?.sources ?? []
@@ -912,15 +919,14 @@ window.__ModuleLoader__.load({
           selection: { kind: 'source', id: source.id },
         })
       }
-      const denied = gaps.filter((gap) => gap.status === 'denied')
-      if (denied.length) {
+      if ((data?.controller?.counts?.fail ?? 0) > 0) {
         candidates.push({
           weight: 1,
-          key: 'gaps:denied',
+          key: 'controller',
           tone: 'bad',
-          title: `无权限 ${denied.length} 项：${denied.map((gap) => gap.label).join('、')}`,
-          detail: '按权限边界不读取：不是没数据，是不能读。',
-          selection: { kind: 'gap', id: denied[0].id },
+          title: `控制层检查失败 ${data.controller.counts.fail} 项`,
+          detail: '逐项看控制层结果，未通过不写成已恢复',
+          selection: { kind: 'node', id: 'ops.controller' },
         })
       }
       if (data?.inventory && (data.inventory.status === 'expired' || data.inventory.status === 'stale')
@@ -931,6 +937,16 @@ window.__ModuleLoader__.load({
           tone: 'warn',
           title: '巡检快照已过期',
           detail: `采集于 ${timeText(data.inventory.collectedAt)}；不能当作当前健康`,
+          selection: { kind: 'source', id: 'inventory' },
+        })
+      }
+      if (data?.inventory == null && data?.ontology) {
+        candidates.push({
+          weight: 2,
+          key: 'inventory-missing',
+          tone: 'warn',
+          title: '巡检快照不可读',
+          detail: '本页不知道容器与服务状态；不推断为正常',
           selection: { kind: 'source', id: 'inventory' },
         })
       }
@@ -945,14 +961,15 @@ window.__ModuleLoader__.load({
           selection: { kind: 'issue', id: focus.number },
         })
       }
-      if ((data?.controller?.counts?.fail ?? 0) > 0) {
+      const failedChecks = (data?.ontology ? ontologyConformanceRows(data.ontology).filter((row) => row.status === 'fail') : [])
+      if (failedChecks.length) {
         candidates.push({
           weight: 4,
-          key: 'controller',
+          key: 'ontology:conformance',
           tone: 'bad',
-          title: `控制层检查失败 ${data.controller.counts.fail} 项`,
-          detail: '逐项看控制层结果，未通过不写成已恢复',
-          selection: { kind: 'node', id: 'ops.controller' },
+          title: `本体一致性 ${failedChecks.length} 项不通过`,
+          detail: failedChecks.map((row) => row.label).join('、'),
+          selection: { kind: 'ontology', id: 'conformance' },
         })
       }
       const openGaps = gaps.filter((gap) => gap.status !== 'denied' && gap.status !== 'fresh')
@@ -977,9 +994,20 @@ window.__ModuleLoader__.load({
           selection: { kind: 'source', id: stale[0].id },
         })
       }
-      if ((faults?.summary?.cross ?? 0) > 0) {
+      const denied = gaps.filter((gap) => gap.status === 'denied')
+      if (denied.length) {
         candidates.push({
           weight: 7,
+          key: 'gaps:denied',
+          tone: 'muted',
+          title: `按边界不读 ${denied.length} 项：${denied.map((gap) => gap.label).join('、')}`,
+          detail: '这是静态权限墙：不是没数据，是按设计不读。它不会自己好转，所以排在最后。',
+          selection: { kind: 'gap', id: denied[0].id },
+        })
+      }
+      if ((faults?.summary?.cross ?? 0) > 0) {
+        candidates.push({
+          weight: 8,
           key: 'faults',
           tone: 'muted',
           title: `${faults.summary.cross} 条跨层连线待判读`,
@@ -1002,6 +1030,228 @@ window.__ModuleLoader__.load({
         chips: summaryChips(data),
         rail: attentionRail(data),
       }
+    }
+
+    // -----------------------------------------------------------------------
+    // 业务本体 (business ontology) projection
+    //
+    // The ontology section arrives as declared model facts plus conformance
+    // verdicts. Nothing here re-derives a fact the Host already stated, and
+    // nothing upgrades an `unknown` verdict into a pass.
+    // -----------------------------------------------------------------------
+
+    const ONTOLOGY_ROLE = {
+      id: 'ontology',
+      label: '业务本体',
+      question: '业务对象、行为、规则、事件、场景各是什么，证据指向哪段源码？模型自身是否自洽？',
+    }
+
+    const ONTOLOGY_KIND_LABEL = {
+      aggregate: '业务对象',
+      association: '聚合关联',
+      behavior: '行为',
+      rule: '规则',
+      event: '事件',
+      scenario: '场景',
+      report: '报表',
+    }
+
+    const GATEWAY_LABEL = {
+      BROWSER: '浏览器门',
+      SYSTEM: '系统内',
+      CONTAINER: '容器门',
+      CLIENT: '桌面门',
+      EXTERNAL: '外部上游',
+    }
+
+    function capabilityLabel(id, ontology) {
+      const row = (ontology?.capabilities ?? []).find((item) => item.id === id)
+      return row?.name ?? String(id ?? '未归属')
+    }
+
+    /** The six conformance verdicts, flattened into renderable rows. A verdict
+     *  that could not run is `unknown` and says why; it never reads as a pass. */
+    function ontologyConformanceRows(ontology) {
+      const conformance = ontology?.conformance
+      if (!conformance) return []
+      const anchors = conformance.anchors ?? {}
+      const references = conformance.references ?? {}
+      const projection = conformance.projection ?? {}
+      const reverse = conformance.reverseIndex ?? {}
+      const drift = conformance.sourceDrift ?? {}
+      const rows = []
+
+      rows.push({
+        id: 'anchors',
+        label: '证据锚点可解析',
+        status: anchors.status ?? 'unknown',
+        detail: anchors.status === 'unknown'
+          ? '没有可读的检出，锚点未校验'
+          : `${anchors.refs ?? 0} 处 file:line 引用，覆盖 ${anchors.files ?? 0} 个文件；缺失 ${anchors.missingCount ?? 0}、行号越界 ${anchors.beyondCount ?? 0}`,
+        offenders: [
+          ...(anchors.missing ?? []).map((row) => `${row.nodeId} → ${row.path}（文件不存在）`),
+          ...(anchors.beyond ?? []).map((row) => `${row.nodeId} → ${row.path}:${row.range}（文件仅 ${row.lines} 行）`),
+        ],
+      })
+      rows.push({
+        id: 'references',
+        label: '跨视图引用完整性',
+        status: references.status ?? 'unknown',
+        detail: references.total === 0
+          ? `0 条悬空引用；对象 ${references.ids?.objects ?? 0}、行为 ${references.ids?.behaviors ?? 0}、规则 ${references.ids?.rules ?? 0}、事件 ${references.ids?.events ?? 0}`
+          : `${references.total} 条悬空引用`,
+        offenders: (references.problems ?? []).map((row) => `${row.code}：${row.from} → ${row.to}`),
+      })
+      rows.push({
+        id: 'reverse',
+        label: '反向索引完备',
+        status: reverse.status ?? 'unknown',
+        detail: `${reverse.events ?? 0} 个事件 / ${reverse.producers ?? 0} 个生产者 / ${reverse.consumers ?? 0} 个订阅者（事件模型无 producedEvents 字段，由 producerBehaviorRef 反推）`,
+        offenders: [],
+      })
+      rows.push({
+        id: 'projection',
+        label: '投影图与权威模型一致',
+        status: projection.status ?? 'unknown',
+        detail: projection.status === 'unknown'
+          ? '没有可读的 ontology-model.json，未比对'
+          : projection.status === 'pass'
+            ? '生成的 viewer 关系图与六个权威视图一致'
+            : `${(projection.offenders ?? []).length} 类边不一致（以 merged/*.json 为准）`,
+        offenders: (projection.offenders ?? []).flatMap((row) => [
+          ...(row.extra ?? []).map((pair) => `${row.type} 多出：${pair.replace('>', ' → ')}`),
+          ...(row.missing ?? []).map((pair) => `${row.type} 缺失：${pair.replace('>', ' → ')}`),
+          ...(row.collapsed ?? []).map((pair) => `${row.type} 并列被折叠为一条边：${pair.replace('>', ' → ')}`),
+        ]),
+      })
+      rows.push({
+        id: 'sourceDrift',
+        label: '源码漂移',
+        status: drift.status === 'attention' ? 'partial' : drift.status === 'pass' ? 'fresh' : 'unknown',
+        detail: drift.status === 'unknown'
+          ? (drift.note ?? '仓库不可读，未比对')
+          : `${drift.note ?? ''}；本体基线 ${timeText(drift.baselineAt)}，gateway/src 末次提交 ${timeText(drift.lastCommitAt)}`,
+        offenders: (drift.changedAnchored ?? []).map((path) => `锚定文件有未提交改动：${path}`),
+      })
+      return rows
+    }
+
+    /** Capability domain roll-up rows for the matrix. Empty when the ontology is
+     *  not wired: an empty matrix must read as "not wired", not as "no domains". */
+    function capabilityRows(ontology) {
+      return (ontology?.capabilities ?? []).map((row) => ({
+        id: row.id,
+        name: row.name,
+        aggregates: row.aggregates ?? 0,
+        behaviors: row.behaviors ?? 0,
+        rules: row.rules ?? 0,
+        events: row.events ?? 0,
+        scenarios: row.scenarios ?? 0,
+        reports: row.reports ?? 0,
+        total: (row.aggregates ?? 0) + (row.behaviors ?? 0) + (row.rules ?? 0) + (row.events ?? 0) + (row.reports ?? 0),
+      }))
+    }
+
+    /** A scenario's step graph split into the forward path and the failure
+     *  branches, so a reader sees "what should happen" and "what stops it". */
+    function scenarioChain(scenario) {
+      const steps = scenario?.steps ?? []
+      const forward = steps.filter((step) => !/^F/i.test(String(step.id ?? '')))
+      const failures = steps.filter((step) => /^F/i.test(String(step.id ?? '')))
+      return {
+        forward,
+        failures,
+        behaviorCalls: steps.filter((step) => step.type === 'BEHAVIOR_CALL').length,
+        ruleChecks: steps.filter((step) => step.type === 'RULE_EVALUATE').length,
+        eventEmits: steps.filter((step) => step.type === 'EVENT_EMIT').length,
+        gates: [...new Set(steps.map((step) => step.gateway).filter(Boolean))],
+      }
+    }
+
+    /** Everything the ontology view renders, derived once from the envelope. */
+    function buildOntologyModel(data) {
+      const ontology = data?.ontology ?? null
+      const aggregates = ontology?.aggregates ?? []
+      const behaviors = ontology?.behaviors ?? []
+      const rules = ontology?.rules ?? []
+      const events = ontology?.events ?? []
+      const scenarios = ontology?.scenarios ?? []
+      const reports = ontology?.reports ?? []
+      const aggregateById = new Map(aggregates.map((row) => [row.id, row]))
+      const behaviorById = new Map(behaviors.map((row) => [row.id, row]))
+      // behaviors no longer repeat their appliedRules: the rules section already
+      // lists `reusedBy`, so the join is inverted once, here.
+      const rulesByBehavior = new Map()
+      for (const rule of rules) {
+        for (const behaviorId of rule.reusedBy ?? []) {
+          const list = rulesByBehavior.get(behaviorId) ?? []
+          list.push(rule.id)
+          rulesByBehavior.set(behaviorId, list)
+        }
+      }
+      const permissionsByBehavior = new Map()
+      for (const row of ontology?.permissions ?? []) {
+        const list = permissionsByBehavior.get(row.behavior) ?? []
+        list.push(row.permission)
+        list.sort()
+        permissionsByBehavior.set(row.behavior, list)
+      }
+      const associationsByFrom = new Map()
+      for (const row of ontology?.associations ?? []) {
+        const list = associationsByFrom.get(row.from) ?? []
+        list.push(row)
+        associationsByFrom.set(row.from, list)
+      }
+      return {
+        available: Boolean(ontology) && ontology.status !== 'unconfigured',
+        ontology,
+        capabilityRows: capabilityRows(ontology),
+        conformanceRows: ontologyConformanceRows(ontology),
+        aggregates: aggregates.map((row) => ({
+          ...row,
+          name: row.name ?? row.id,
+          outgoing: associationsByFrom.get(row.id) ?? [],
+          incoming: (ontology?.associations ?? []).filter((item) => item.to === row.id),
+        })),
+        associations: ontology?.associations ?? [],
+        behaviors: behaviors.map((row) => ({
+          ...row,
+          rules: rulesByBehavior.get(row.id) ?? [],
+          permissions: permissionsByBehavior.get(row.id) ?? [],
+          ownerName: aggregateById.get(row.owner)?.name ?? row.owner,
+        })),
+        rules,
+        events: events.map((row) => ({
+          ...row,
+          producerName: behaviorById.get(row.producer)?.name ?? row.producer,
+        })),
+        scenarios: scenarios.map((row) => ({ ...row, chain: scenarioChain(row) })),
+        reports,
+        permissions: ontology?.permissions ?? [],
+        declarations: ontology?.declarations ?? null,
+        exclusions: ontology?.exclusions ?? [],
+        quality: ontology?.quality ?? null,
+        // rows in the envelope (a path may contain "cookie"/"token" and must not
+        // be key-redacted); a Map here for O(1) attribution.
+        anchorRows: ontology?.anchorIndex ?? [],
+        anchorByPath: new Map((ontology?.anchorIndex ?? []).map((row) => [row.path, row.caps ?? []])),
+      }
+    }
+
+    /** Which capability domains a set of files touches. Declared inference read
+     *  off evidence anchors; a file with no anchor contributes nothing. */
+    function capabilitiesOfFiles(files, anchorByPath) {
+      const caps = new Set()
+      let matched = 0
+      for (const path of Array.isArray(files) ? files : []) {
+        // duck-typed on purpose: the bundle runs in its own realm, so an
+        // `instanceof Map` check would be false for a map built by the caller.
+        const row = typeof anchorByPath?.get === 'function' ? anchorByPath.get(path) : undefined
+        if (!Array.isArray(row)) continue
+        matched += 1
+        for (const cap of row) caps.add(cap)
+      }
+      return { caps: [...caps].sort(), matched, ambiguous: caps.size > 1 }
     }
 
     // ---- v0.2 global view components ---------------------------------------
@@ -1657,11 +1907,22 @@ window.__ModuleLoader__.load({
       const [showEdgeLabels, setShowEdgeLabels] = useState(true)
       const coverage = scope.totalSources ? Math.round((scope.observed / scope.totalSources) * 100) : 0
 
+      // The banner must never default to "not expired". A missing or unreadable
+      // inventory proves nothing about containers, so it says exactly that.
+      const inventory = data.inventory
+      const inventoryStatus = inventory?.status
+      const bannerText = inventoryStatus === 'expired'
+        ? `固定巡检采集于 ${timeText(inventory.collectedAt)}（${ageText(Date.now() - Date.parse(inventory.collectedAt))}），不能当作当前健康。`
+        : inventoryStatus === 'stale'
+          ? `固定巡检采集于 ${timeText(inventory.collectedAt)}，已超出新鲜窗口；仍以各来源时间为准。`
+          : inventoryStatus === 'unavailable' || inventoryStatus === 'denied'
+            ? '固定巡检不可读：本页不知道容器与服务状态，不推断为正常。'
+            : inventory
+              ? '巡检快照在新鲜窗口内；新鲜只表示数据新鲜，不代表服务健康。'
+              : '没有巡检快照：容器与服务状态在本页是未知，不是正常。'
       const banner = h('div', { className: 'oal-banner oal-banner-warn' },
         h('strong', null, data.summary?.headline ?? '数据状态未知'),
-        h('span', null, data.inventory?.status === 'expired'
-          ? `固定巡检采集于 ${timeText(data.inventory.collectedAt)}（${ageText(Date.now() - Date.parse(data.inventory.collectedAt))}），不能当作当前健康。`
-          : '巡检快照未过期；仍以各来源时间为准。'))
+        h('span', null, bannerText))
 
       const subjectCard = h('div', { className: 'oal-subject-card' },
         h('div', { className: 'oal-subject-kicker' }, '主体 · 只读观测'),
@@ -1704,7 +1965,7 @@ window.__ModuleLoader__.load({
         h('button', { className: 'oal-btn', 'aria-pressed': showEdgeLabels, onClick: () => setShowEdgeLabels((value) => !value) }, showEdgeLabels ? '隐藏连线标签' : '显示连线标签'),
         h('button', { className: 'oal-btn', 'aria-pressed': faultOnly, onClick: () => setFaultOnly((value) => !value) }, faultOnly ? '显示全部' : '只看跨层'))
 
-      const stackBlock = h(Section, { title: '五层本体', extra: stackActions },
+      const stackBlock = h(Section, { title: '五层运行栈', extra: stackActions },
         h(LayerStack, { model, onSelect, faults, faultOnly, selection, showEdgeLabels }))
 
       const legend = h('div', { className: 'oal-legend' },
@@ -1751,26 +2012,231 @@ window.__ModuleLoader__.load({
         grid)
     }
 
-    function ArchitectView({ data, onSelect }) {
-      const plugins = data.plugins
+    // ---- business ontology view -------------------------------------------
+
+    function ConformanceRow({ row, onSelect }) {
+      const tone = row.status === 'fail' ? 'bad' : row.status === 'fresh' || row.status === 'pass' ? 'ok' : row.status === 'partial' ? 'warn' : 'muted'
+      return h('div', { className: 'oal-conf-row', 'data-tone': tone },
+        h('div', { className: 'oal-conf-head' },
+          h(Badge, { tone }, row.status === 'fail' ? '不通过' : row.status === 'pass' || row.status === 'fresh' ? '通过' : row.status === 'partial' ? '需复核' : '未知'),
+          h('strong', null, row.label)),
+        h('div', { className: 'oal-note' }, row.detail),
+        row.offenders?.length
+          ? h('details', { className: 'oal-conf-offenders' },
+            h('summary', null, `${row.offenders.length} 处具体位置`),
+            h('ul', null, row.offenders.slice(0, 12).map((text, index) => h('li', { key: index }, text))))
+          : null)
+    }
+
+    function OntologyView({ data, onSelect }) {
+      const model = useMemo(() => buildOntologyModel(data), [data])
+      const [capability, setCapability] = useState('')
+      const [behaviorType, setBehaviorType] = useState('')
+      const [openScenario, setOpenScenario] = useState('')
+
+      if (!model.available) {
+        return h('div', { className: 'oal-view' },
+          h('div', { className: 'oal-banner oal-banner-warn' },
+            h('strong', null, '业务本体未接入'),
+            h('span', null, model.ontology?.note ?? '没有可读的本体目录。页面不渲染空模型，也不补样例数据。')),
+          h(Section, { title: '接入方式' },
+            h('div', { className: 'oal-note' }, '把 baseline 本体放在 <repoPath>/ontology 或 ~/workspace/ainativeorg-dev/ontology，或用插件配置 ontologyPath 指向它。'),
+            h('div', { className: 'oal-note' }, '读的是 baseline/merged/*.json（权威视图）与 baseline/merged/_evidence.json（节点证据旁挂），不需要 YAML 解析器。')),
+          h(Section, { title: `已声明排除（${model.exclusions.length}）`, extra: h('span', { className: 'oal-hint' }, '域模型主动声明不建，不是遗漏') },
+            h('ul', { className: 'oal-rules' }, model.exclusions.map((row) => h('li', { key: row.id },
+              h('div', null, row.text),
+              h('div', { className: 'oal-evidence-meta' }, row.anchor))))))
+      }
+
+      const ontology = model.ontology
+      const counts = ontology.meta?.counts ?? {}
+      const quality = model.quality ?? {}
+      const declarations = model.declarations ?? {}
+      const conformanceFails = model.conformanceRows.filter((row) => row.status === 'fail' || row.status === 'partial')
+
+      const health = h(Section, { title: '模型健康', extra: h('span', { className: 'oal-hint' }, `本体基线采集 ${timeText(ontology.collectedAt)}`) },
+        h('div', { className: 'oal-scope-cards' },
+          h(ScopeStat, { label: '质量分', value: quality.score == null ? '—' : String(quality.score), detail: `错误 ${quality.errors ?? '—'} · 警告 ${quality.warnings ?? '—'}`, tone: (quality.errors ?? 0) > 0 ? 'bad' : (quality.warnings ?? 0) > 0 ? 'warn' : 'ok' }),
+          h(ScopeStat, { label: '业务对象', value: String(counts.aggregates ?? 0), detail: `关联 ${counts.associations ?? 0} 条` }),
+          h(ScopeStat, { label: '行为', value: String(counts.behaviors ?? 0), detail: `命令 ${counts.commands ?? 0} · 查询 ${counts.queries ?? 0}` }),
+          h(ScopeStat, { label: '规则 / 事件', value: `${counts.rules ?? 0} / ${counts.events ?? 0}`, detail: `场景 ${counts.scenarios ?? 0} · 报表 ${counts.reports ?? 0}` }),
+          h(ScopeStat, { label: '证据锚点', value: `${counts.anchorRefs ?? 0}`, detail: `${counts.anchorFiles ?? 0} 个文件 · ${counts.evidenceNodes ?? 0} 节点`, tone: 'muted' }),
+          h(ScopeStat, { label: '一致性', value: String(conformanceFails.length), detail: '不通过 / 需复核', tone: conformanceFails.length ? 'warn' : 'ok' })),
+        quality.items?.length
+          ? h('div', { className: 'oal-note' }, quality.items.map((item) => `${item.code}（${item.level}）：${item.message}`).join('；'))
+          : null,
+        declarations.rolesEmpty
+          ? h('div', { className: 'oal-error-box' }, `权限-角色映射未建模：actors / roles / permissionGroups 为空，${counts.permissions ?? 0} 条权限的 dataScope 全为 ${declarations.dataScope ?? 'ALL'}。${declarations.provenance ?? ''}透镜不推断角色。`)
+          : null)
+
+      const conformanceBlock = h(Section, { title: `一致性校验（${model.conformanceRows.length}）`, extra: h('span', { className: 'oal-hint' }, '跑不通就是未知，不写成通过') },
+        h('div', { className: 'oal-conf' }, model.conformanceRows.map((row) => h(ConformanceRow, { key: row.id, row, onSelect }))))
+
+      const capabilityBlock = h(Section, { title: `能力域（${model.capabilityRows.length}）`, extra: h('span', { className: 'oal-hint' }, '本体自带的 _cap 归属；点击过滤下方列表') },
+        h('div', { className: 'oal-cap-grid' }, model.capabilityRows.map((row) => h('button', {
+          key: row.id,
+          className: `oal-cap-card${capability === row.id ? ' oal-cap-active' : ''}`,
+          onClick: () => setCapability(capability === row.id ? '' : row.id),
+        },
+          h('div', { className: 'oal-cap-name' }, row.name),
+          h('div', { className: 'oal-cap-id' }, row.id),
+          h('div', { className: 'oal-cap-counts' }, [
+            `对象 ${row.aggregates}`,
+            `行为 ${row.behaviors}`,
+            `规则 ${row.rules}`,
+            `事件 ${row.events}`,
+            `报表 ${row.reports}`,
+          ].join(' · '))))))
+
+      const filteredAggregates = model.aggregates.filter((row) => !capability || row.cap === capability)
+      const aggregatesBlock = h(Section, { title: `业务对象与关联（${filteredAggregates.length}/${model.aggregates.length}）`, extra: capability ? h('button', { className: 'oal-btn', onClick: () => setCapability('') }, '清除过滤') : null },
+        h('div', { className: 'oal-agg-list' }, filteredAggregates.map((row) => h('button', {
+          key: row.id,
+          className: 'oal-agg-row',
+          onClick: () => onSelect({ kind: 'ontology', id: row.id }),
+        },
+          h('span', { className: 'oal-agg-name' }, row.name),
+          h('span', { className: 'oal-agg-cap' }, capabilityLabel(row.cap, ontology)),
+          h('span', { className: 'oal-agg-meta' }, `属性 ${row.attributes} · 实体 ${row.entities} · 值对象 ${row.valueObjects} · 出 ${row.outgoing.length} 入 ${row.incoming.length} · 锚点 ${row.anchors}`)))))
+
+      const filteredBehaviors = model.behaviors.filter((row) => (!capability || row.cap === capability) && (!behaviorType || row.type === behaviorType))
+      const behaviorRows = filteredBehaviors.map((row) => h('tr', {
+        key: row.id,
+        className: 'oal-row-click',
+        onClick: () => onSelect({ kind: 'ontology', id: row.id }),
+      },
+        h('td', null, h('strong', null, row.name), h('div', { className: 'oal-evidence-meta' }, row.id)),
+        h('td', null, capabilityLabel(row.cap, ontology)),
+        h('td', null, row.ownerName),
+        h('td', null, String(row.rules.length)),
+        h('td', null, row.produces.length ? row.produces.join(', ') : '—'),
+        h('td', null, row.permissions.length ? h('code', null, row.permissions[0]) : '—')))
+      const behaviorTable = h('table', { className: 'oal-onto-table' },
+        h('thead', null, h('tr', null,
+          h('th', null, '行为'),
+          h('th', null, '能力域'),
+          h('th', null, '作用对象'),
+          h('th', null, '规则'),
+          h('th', null, '产生事件'),
+          h('th', null, '权限'))),
+        h('tbody', null, behaviorRows))
+      const behaviorFilter = h('div', { className: 'oal-stack-actions' },
+        h('button', { className: 'oal-btn', 'aria-pressed': behaviorType === '', onClick: () => setBehaviorType('') }, '全部'),
+        h('button', { className: 'oal-btn', 'aria-pressed': behaviorType === 'COMMAND', onClick: () => setBehaviorType('COMMAND') }, '命令'),
+        h('button', { className: 'oal-btn', 'aria-pressed': behaviorType === 'QUERY', onClick: () => setBehaviorType('QUERY') }, '查询'))
+      const behaviorsBlock = h(Section, {
+        title: `行为（${filteredBehaviors.length}/${model.behaviors.length}）`,
+        extra: behaviorFilter,
+      }, h('div', { className: 'oal-table-scroll' }, behaviorTable))
+
+      const rulesBlock = h(Section, { title: `规则复用扇出（${model.rules.length}）`, extra: h('span', { className: 'oal-hint' }, '按被引用次数排序：纯计数，不是质量评分') },
+        h('div', { className: 'oal-rule-list' }, model.rules.map((row) => h('button', {
+          key: row.id,
+          className: 'oal-rule-row',
+          onClick: () => onSelect({ kind: 'ontology', id: row.id }),
+        },
+          h('span', { className: 'oal-rule-bar', style: { width: `${Math.max(6, Math.round((row.n / Math.max(1, model.rules[0]?.n ?? 1)) * 100))}%` } }),
+          h('span', { className: 'oal-rule-name' }, row.name),
+          h('span', { className: 'oal-rule-meta' }, `${row.type} · 被 ${row.n} 个行为复用`)))))
+
+      const scenariosBlock = h(Section, { title: `端到端场景（${model.scenarios.length}）`, extra: h('span', { className: 'oal-hint' }, '每步标注它走哪道门；F 开头是失败分支') },
+        h('div', { className: 'oal-scn-list' }, model.scenarios.map((row) => {
+          const open = openScenario === row.id
+          return h('div', { key: row.id, className: 'oal-scn' },
+            h('button', {
+              className: 'oal-scn-head',
+              'aria-expanded': open,
+              onClick: () => setOpenScenario(open ? '' : row.id),
+            },
+              h('strong', null, row.name),
+              h('span', { className: 'oal-hint' }, `${capabilityLabel(row.cap, ontology)} · 正向 ${row.chain.forward.length} 步 / 失败分支 ${row.chain.failures.length} · 门：${row.chain.gates.map((gate) => GATEWAY_LABEL[gate] ?? gate).join('、') || '—'}`)),
+            open
+              ? h('div', { className: 'oal-scn-body' },
+                h('div', { className: 'oal-scn-summary' }, `调用 ${row.chain.behaviorCalls} · 规则校验 ${row.chain.ruleChecks} · 发事件 ${row.chain.eventEmits}`),
+                h('ol', { className: 'oal-scn-steps' }, row.chain.forward.map((step) => h('li', { key: step.id },
+                  h('code', null, step.id),
+                  h('span', { className: 'oal-scn-type' }, step.type === 'RULE_EVALUATE' ? '校验' : step.type === 'EVENT_EMIT' ? '发事件' : '调用'),
+                  h('button', { className: 'oal-link oal-link-button', onClick: () => onSelect({ kind: 'ontology', id: step.ref }) }, step.ref),
+                  h('span', { className: 'oal-badge oal-tone-muted' }, GATEWAY_LABEL[step.gateway] ?? step.gateway ?? '—')))),
+                row.chain.failures.length
+                  ? h('div', null,
+                    h('div', { className: 'oal-subhead' }, '失败分支'),
+                    h('ul', { className: 'oal-scn-fail' }, row.chain.failures.map((step) => h('li', { key: step.id },
+                      h('code', null, step.id),
+                      h('button', { className: 'oal-link oal-link-button', onClick: () => onSelect({ kind: 'ontology', id: step.ref }) }, step.ref)))))
+                  : null)
+              : null)
+        })))
+
+      const reportsBlock = h(Section, { title: `查询报表（${model.reports.length}）`, extra: h('span', { className: 'oal-hint' }, '报表绑定到查询行为；列定义按需读取') },
+        h('div', { className: 'oal-agg-list' }, model.reports.filter((row) => !capability || row.cap === capability).map((row) => h('button', {
+          key: row.id,
+          className: 'oal-agg-row',
+          onClick: () => onSelect({ kind: 'ontology', id: row.id }),
+        },
+          h('span', { className: 'oal-agg-name' }, row.name),
+          h('span', { className: 'oal-agg-cap' }, capabilityLabel(row.cap, ontology)),
+          h('span', { className: 'oal-agg-meta' }, `${row.columns} 列 · 来源 ${row.objects.length} 个对象`)))))
+
+      const exclusionBlock = h(Section, { title: `已声明排除（${model.exclusions.length}）`, extra: h('span', { className: 'oal-hint' }, '域模型主动声明不建，与「缺口」不是一回事') },
+        h('ul', { className: 'oal-rules' }, model.exclusions.map((row) => h('li', { key: row.id },
+          h('div', null, row.text),
+          h('div', { className: 'oal-evidence-meta' }, row.anchor)))))
+
+      const permBlock = h(Section, { title: `权限清单（${model.permissions.length}）`, extra: h('span', { className: 'oal-hint' }, '由 M2 requiredPermissions 机械派生，与 M5 同源') },
+        h('div', { className: 'oal-chip-list' }, model.permissions.slice(0, 60).map((row) => h('code', { className: 'oal-chip', key: row.permission }, row.permission))))
+
       return h('div', { className: 'oal-view' },
-        h('div', { className: 'oal-two-col' },
-          h(Section, { title: '组件与运行表面' },
-            h('div', { className: 'oal-comp-table' },
-              (data.components ?? []).filter((c) => c.issueNumbers.length || c.prNumbers.length || c.container).map((component) => h('button', {
-                key: component.id,
-                className: 'oal-comp-row',
-                onClick: () => onSelect({ kind: 'component', id: component.id }),
-              },
-              h('span', { className: 'oal-comp-name' }, component.name),
-              h('span', { className: 'oal-comp-layer' }, component.layer),
-              h('span', { className: 'oal-comp-count' }, `${component.issueNumbers.length} Issue / ${component.prNumbers.length} PR`),
-              h(StatusBadge, { status: component.state?.source?.status === 'verified' ? 'fresh' : 'unknown', label: component.state?.source?.status === 'verified' ? '源码已读' : '源码未知', withIcon: false }))))),
-          h(Section, { title: '共享底座与边界' },
-            h('p', { className: 'oal-note' }, 'profile 选中的 bundle 是共享底座；feature 依赖应留在各自层。以下来自只读清单，不评价是否合理。'),
-            h('div', { className: 'oal-chip-list' },
-              (plugins?.bundles ?? []).map((name) => h('span', { className: 'oal-chip', key: name }, name))),
-            h('p', { className: 'oal-note' }, `已安装依赖 ${plugins?.rows?.length ?? 0} 个；实时 client 模块 ${plugins?.liveClientIds?.length ? `${plugins.liveClientIds.length} 个` : '接口未返回（不代表未加载）'}。`)) ),
+        h('div', { className: 'oal-view-head' },
+          h('h2', null, '业务本体'),
+          h('p', { className: 'oal-note' }, '这是网关业务域的本体模型：对象、行为、规则、事件、场景、报表，以及每条事实指向的源码锚点。上面「全局」是运行分层，两者是正交的两根轴。')),
+        health,
+        capabilityBlock,
+        conformanceBlock,
+        h('div', { className: 'oal-two-col' }, aggregatesBlock, rulesBlock),
+        behaviorsBlock,
+        scenariosBlock,
+        h('div', { className: 'oal-two-col' }, reportsBlock, permBlock),
+        exclusionBlock)
+    }
+
+    function ArchitectView({ data, onSelect, setRole }) {
+      const plugins = data.plugins
+      const componentRows = (data.components ?? [])
+        .filter((component) => component.issueNumbers.length || component.prNumbers.length || component.container || (component.capabilities ?? []).length)
+        .map((component) => h('button', {
+          key: component.id,
+          className: 'oal-comp-row',
+          onClick: () => onSelect({ kind: 'component', id: component.id }),
+        },
+          h('span', { className: 'oal-comp-name' }, component.name),
+          h('span', { className: 'oal-comp-layer' }, component.layer),
+          h('span', { className: 'oal-comp-count' }, `${component.issueNumbers.length} Issue / ${component.prNumbers.length} PR`),
+          h('span', { className: 'oal-comp-caps' }, (component.capabilities ?? []).length
+            ? (component.capabilityFiles ? `${component.capabilityFiles} 个锚定文件 · ` : '') + (component.capabilities ?? []).map((id) => capabilityLabel(id, data.ontology)).join('、')
+            : '无本体锚点'),
+          h(StatusBadge, {
+            status: component.state?.source?.status === 'verified' ? 'fresh' : 'unknown',
+            label: component.state?.source?.status === 'verified' ? '源码已读' : '源码未知',
+            withIcon: false,
+          })))
+
+      const componentsBlock = h(Section, {
+        title: '组件与运行表面',
+        extra: data.ontology ? h('button', { className: 'oal-btn', onClick: () => setRole('ontology') }, '打开业务本体') : null,
+      },
+        h('div', { className: 'oal-comp-table' }, componentRows),
+        data.ontology
+          ? h('p', { className: 'oal-note' }, '组件 → 能力域是证据锚点推断：只有被本体锚定的文件才计入，没有锚点的组件保持空白，不猜归属。')
+          : h('p', { className: 'oal-note' }, '业务本体未接入，因此这里只有技术组件，没有业务能力域归属。'))
+
+      const baseBlock = h(Section, { title: '共享底座与边界' },
+        h('p', { className: 'oal-note' }, 'profile 选中的 bundle 是共享底座；feature 依赖应留在各自层。以下来自只读清单，不评价是否合理。'),
+        h('div', { className: 'oal-chip-list' }, (plugins?.bundles ?? []).map((name) => h('span', { className: 'oal-chip', key: name }, name))),
+        h('p', { className: 'oal-note' }, `已安装依赖 ${plugins?.rows?.length ?? 0} 个；实时 client 模块 ${plugins?.liveClientIds?.length ? `${plugins.liveClientIds.length} 个` : '接口未返回（不代表未加载）'}。`))
+
+      return h('div', { className: 'oal-view' },
+        h('div', { className: 'oal-two-col' }, componentsBlock, baseBlock),
         h(Section, { title: '架构相关开放问题' },
           (data.issues ?? []).filter((issue) => issue.role === 'architect').map((issue) => h(IssueMini, { key: issue.number, issue, onSelect }))),
         h(Section, { title: '未接入的数据面' }, h(GapsView, { gaps: data.gaps, onSelect })),
@@ -1887,6 +2353,113 @@ window.__ModuleLoader__.load({
       return h(PermissionSections, { permissions: data.permissions })
     }
 
+    /** The envelope carries ids and counts; one node's prose is fetched here.
+     *  A failed fetch keeps the local row visible and states the failure, so a
+     *  reader never mistakes "not loaded" for "does not exist". */
+    function OntologyDrawerBody({ id, data, onSelect }) {
+      const [detail, setDetail] = useState(null)
+      const [error, setError] = useState('')
+      const [loading, setLoading] = useState(false)
+      const model = useMemo(() => buildOntologyModel(data), [data])
+
+      useEffect(() => {
+        if (!id || id === 'conformance') return undefined
+        let cancelled = false
+        setLoading(true)
+        setError('')
+        fetchJson(`${API}/ontology?id=${encodeURIComponent(id)}`)
+          .then((body) => { if (!cancelled) setDetail(body.detail) })
+          .catch((cause) => { if (!cancelled) setError(String(cause?.message ?? cause)) })
+          .finally(() => { if (!cancelled) setLoading(false) })
+        return () => { cancelled = true }
+      }, [id])
+
+      if (id === 'conformance') {
+        return h('div', null,
+          h('div', { className: 'oal-drawer-status' }, h(Badge, { tone: 'muted' }, '只读校验'), h('span', { className: 'oal-hint' }, '数据缺失一律记为未知')),
+          model.conformanceRows.map((row) => h(ConformanceRow, { key: row.id, row, onSelect })),
+          h('div', { className: 'oal-error-box' }, '通过只代表这一项检查跑通并通过；不通过不等于系统坏了，只代表模型与源码/投影对不上。'))
+      }
+
+      const aggregate = model.aggregates.find((row) => row.id === id)
+      const behavior = model.behaviors.find((row) => row.id === id)
+      const rule = model.rules.find((row) => row.id === id)
+      const event = model.events.find((row) => row.id === id)
+      const scenario = model.scenarios.find((row) => row.id === id)
+      const report = model.reports.find((row) => row.id === id)
+      const association = model.associations.find((row) => row.id === id)
+      const local = aggregate ?? behavior ?? rule ?? event ?? scenario ?? report ?? association
+      const kind = aggregate ? 'aggregate' : behavior ? 'behavior' : rule ? 'rule' : event ? 'event' : scenario ? 'scenario' : report ? 'report' : association ? 'association' : null
+
+      const rows = []
+      const push = (label, value) => { if (value !== undefined && value !== null && value !== '') rows.push(h('div', { key: rows.length }, h('span', { className: 'oal-k' }, label), h('span', null, value))) }
+
+      if (kind === 'aggregate') {
+        push('对象 ID', h('code', null, local.id))
+        push('能力域', capabilityLabel(local.cap, model.ontology))
+        push('别名', detail?.alias)
+        push('生命周期', (detail?.lifecycle ?? []).join(' → '))
+        push('属性 / 实体 / 值对象', `${local.attributes} / ${local.entities} / ${local.valueObjects}`)
+        push('出向关联', local.outgoing.length ? local.outgoing.map((row) => `${row.type}:${row.to}`).join('、') : '—')
+        push('入向关联', local.incoming.length ? local.incoming.map((row) => `${row.type}:${row.from}`).join('、') : '—')
+      } else if (kind === 'behavior') {
+        push('行为 ID', h('code', null, local.id))
+        push('类型', local.type === 'QUERY' ? '查询（QUERY）' : '命令（COMMAND）')
+        push('能力域', capabilityLabel(local.cap, model.ontology))
+        push('作用对象', local.ownerName)
+        push('应用规则', local.rules.length ? local.rules.join('、') : '—')
+        push('产生事件', local.produces.length ? local.produces.join('、') : '—')
+        push('订阅事件', local.consumes.length ? local.consumes.join('、') : '—')
+        push('所需权限', local.permissions.length ? local.permissions.join('、') : '—')
+      } else if (kind === 'rule') {
+        push('规则 ID', h('code', null, local.id))
+        push('类型', local.type)
+        push('能力域', capabilityLabel(local.cap, model.ontology))
+        push('被复用', `${local.n} 个行为`)
+        push('表达式', detail?.expression ? h('pre', { className: 'oal-json oal-json-text' }, detail.expression) : (loading ? '读取中…' : '—'))
+      } else if (kind === 'event') {
+        push('事件 ID', h('code', null, local.id))
+        push('事件名', local.name)
+        push('能力域', capabilityLabel(local.cap, model.ontology))
+        push('产生行为', local.producerName)
+        push('订阅者', local.subscribers.length ? local.subscribers.join('、') : '—')
+        push('投递语义', local.ordering)
+      } else if (kind === 'scenario') {
+        push('场景 ID', h('code', null, local.id))
+        push('能力域', capabilityLabel(local.cap, model.ontology))
+        push('起点对象', local.source)
+        push('结果对象', (local.targets ?? []).join('、') || '—')
+        push('步数', `${local.steps.length}（正向 ${local.chain.forward.length} / 失败 ${local.chain.failures.length}）`)
+      } else if (kind === 'report') {
+        push('报表 ID', h('code', null, local.id))
+        push('能力域', capabilityLabel(local.cap, model.ontology))
+        push('绑定行为', local.behavior)
+        push('来源对象', (local.objects ?? []).join('、') || '—')
+        push('结果列', detail?.resultColumns ? detail.resultColumns.join('、') : `${local.columns} 列（按需读取）`)
+      } else if (kind === 'association') {
+        push('关联 ID', h('code', null, local.id))
+        push('方向', `${local.from} → ${local.to}`)
+        push('类型', local.type)
+        push('角色', `${detail?.sourceRole ?? '—'} → ${detail?.targetRole ?? '—'}`)
+      }
+
+      const evidenceText = detail?._evidence ?? null
+      const capText = detail?._cap ?? null
+
+      return h('div', null,
+        h('div', { className: 'oal-drawer-status' },
+          h(Badge, { tone: 'muted' }, kind ? ONTOLOGY_KIND_LABEL[kind] : '本体节点'),
+          h('span', { className: 'oal-hint' }, '声明模型 · 不是运行状态')),
+        loading ? h('div', { className: 'oal-progress' }, '按需读取节点详情…') : null,
+        error ? h('div', { className: 'oal-error-box' }, `详情读取失败：${error}；下方仍为模型摘要。`) : null,
+        rows.length ? h('div', { className: 'oal-kv' }, rows) : h('div', { className: 'oal-note' }, '这一项在模型里没有可渲染的字段。'),
+        capText ? h('div', { className: 'oal-subhead' }, '能力域归属') : null,
+        capText ? h('div', { className: 'oal-note' }, `${capText} · ${capabilityLabel(capText, model.ontology)}`) : null,
+        evidenceText ? h('div', { className: 'oal-subhead' }, '源码证据锚点') : null,
+        evidenceText ? h('pre', { className: 'oal-json oal-json-text' }, evidenceText) : null,
+        h('div', { className: 'oal-error-box' }, '这是从源码逆向出来的业务模型：它描述设计意图与证据位置，不代表当前部署在运行什么。'))
+    }
+
     function Drawer({ selection, data, onClose, onSelect, onEnrich, hypotheses }) {
       const ref = useRef(null)
       useEffect(() => {
@@ -1995,6 +2568,9 @@ window.__ModuleLoader__.load({
       } else if (selection.kind === 'permission') {
         title = '权限边界'
         body = h(PermissionsDrawer, { data })
+      } else if (selection.kind === 'ontology') {
+        title = selection.id === 'conformance' ? '本体一致性校验' : `本体 · ${selection.id}`
+        body = h(OntologyDrawerBody, { id: selection.id, data, onSelect })
       } else if (selection.kind === 'edge') {
         const edge = (data.edges ?? []).find((item) => item.from === selection.from && item.to === selection.to)
         if (!edge) return null
@@ -2241,11 +2817,12 @@ window.__ModuleLoader__.load({
               'aria-current': role === item.id ? 'page' : undefined,
             }, h('span', { className: 'oal-rail-label' }, item.label), h('span', { className: 'oal-rail-q' }, item.question)))),
           h('main', { className: 'oal-main' },
-            role !== 'global' && role !== 'permissions' && role !== 'hypothesis' ? h(RoleHeader, { data, role, onOpenPermissions: openPermissions }) : null,
+            role !== 'global' && role !== 'ontology' && role !== 'permissions' && role !== 'hypothesis' ? h(RoleHeader, { data, role, onOpenPermissions: openPermissions }) : null,
             role === 'global' ? h(GlobalView, { data, onSelect, setRole, onOpenPermissions: openPermissions, selection }) : null,
+            role === 'ontology' ? h(OntologyView, { data, onSelect }) : null,
             role === 'permissions' ? h(PermissionsView, { data, onSelect }) : null,
             role === 'hypothesis' ? h(HypothesisView, { data, hypotheses, setHypotheses, onSelect, selection }) : null,
-            role === 'architect' ? h(ArchitectView, { data, onSelect }) : null,
+            role === 'architect' ? h(ArchitectView, { data, onSelect, setRole }) : null,
             role === 'developer' ? h(DeveloperView, { data, onSelect, setRole, onEnrich: enrichPr }) : null,
             role === 'ops' ? h(OpsView, { data, onSelect }) : null,
             role === 'triage' ? h(TriageView, { data, onSelect, onEnrich: enrichPr }) : null,
@@ -2613,6 +3190,52 @@ window.__ModuleLoader__.load({
         .oal-priorities { grid-template-columns:1fr; }
         .oal-door-grid { grid-template-columns:1fr; }
       }
+      .oal-comp-caps { font-size:11px; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      /* ---- business ontology view ---- */
+      .oal-conf { display:flex; flex-direction:column; gap:8px; }
+      .oal-conf-row { border:1px solid var(--dsw-alias-border-l1); border-radius:10px; background:var(--dsw-alias-bg-layer-1); padding:10px 12px; display:flex; flex-direction:column; gap:5px; }
+      .oal-conf-row[data-tone="bad"] { border-color:color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, var(--dsw-alias-border-l1)); }
+      .oal-conf-row[data-tone="warn"] { border-color:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, var(--dsw-alias-border-l1)); }
+      .oal-conf-head { display:flex; align-items:center; gap:8px; }
+      .oal-conf-offenders { font-size:12px; }
+      .oal-conf-offenders summary { cursor:pointer; color:var(--dsw-alias-label-secondary); }
+      .oal-conf-offenders ul { margin:6px 0 0; padding-left:18px; display:flex; flex-direction:column; gap:3px; }
+      .oal-conf-offenders code, .oal-conf-offenders li { word-break:break-all; }
+      .oal-cap-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:8px; }
+      .oal-cap-card { text-align:left; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); border-radius:10px; padding:9px 11px; cursor:pointer; display:flex; flex-direction:column; gap:3px; }
+      .oal-cap-card:hover { border-color:var(--dsw-alias-border-l2); }
+      .oal-cap-active { border-color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-1)); }
+      .oal-cap-name { font-weight:600; font-size:13px; }
+      .oal-cap-id { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:11px; color:var(--dsw-alias-label-secondary); }
+      .oal-cap-counts { font-size:11px; color:var(--dsw-alias-label-secondary); line-height:1.4; }
+      .oal-agg-list { display:flex; flex-direction:column; gap:4px; }
+      .oal-agg-row { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.6fr); gap:8px; align-items:baseline; text-align:left; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); border-radius:8px; padding:7px 10px; cursor:pointer; font:inherit; }
+      .oal-agg-row:hover { border-color:var(--dsw-alias-border-l2); }
+      .oal-agg-name { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .oal-agg-cap { font-size:12px; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .oal-agg-meta { font-size:11px; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .oal-onto-table { width:100%; border-collapse:collapse; font-size:12px; }
+      .oal-onto-table th { text-align:left; font-weight:600; color:var(--dsw-alias-label-secondary); border-bottom:1px solid var(--dsw-alias-border-l1); padding:6px 8px; white-space:nowrap; }
+      .oal-onto-table td { border-bottom:1px solid var(--dsw-alias-border-l1); padding:6px 8px; vertical-align:top; }
+      .oal-row-click { cursor:pointer; }
+      .oal-row-click:hover td { background:var(--dsw-alias-bg-layer-2); }
+      .oal-rule-list { display:flex; flex-direction:column; gap:4px; }
+      .oal-rule-row { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; text-align:left; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); border-radius:8px; padding:7px 10px; cursor:pointer; overflow:hidden; font:inherit; }
+      .oal-rule-row:hover { border-color:var(--dsw-alias-border-l2); }
+      .oal-rule-bar { position:absolute; inset:0 auto 0 0; background:color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent); pointer-events:none; }
+      .oal-rule-name { position:relative; font-weight:600; }
+      .oal-rule-meta { position:relative; font-size:11px; color:var(--dsw-alias-label-secondary); }
+      .oal-scn-list { display:flex; flex-direction:column; gap:6px; }
+      .oal-scn { border:1px solid var(--dsw-alias-border-l1); border-radius:10px; background:var(--dsw-alias-bg-layer-1); overflow:hidden; }
+      .oal-scn-head { width:100%; display:flex; align-items:baseline; justify-content:space-between; gap:10px; text-align:left; border:0; background:transparent; color:var(--dsw-alias-label-primary); padding:10px 12px; cursor:pointer; font:inherit; }
+      .oal-scn-head:hover { background:var(--dsw-alias-bg-layer-2); }
+      .oal-scn-body { padding:0 12px 12px; display:flex; flex-direction:column; gap:8px; }
+      .oal-scn-summary { font-size:11px; color:var(--dsw-alias-label-secondary); }
+      .oal-scn-steps { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:4px; font-size:12px; }
+      .oal-scn-steps li { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .oal-scn-type { font-size:11px; color:var(--dsw-alias-label-secondary); }
+      .oal-scn-fail { margin:6px 0 0; padding-left:20px; display:flex; flex-direction:column; gap:3px; font-size:12px; }
+      .oal-scn-fail li { display:flex; align-items:center; gap:8px; }
       @media (prefers-reduced-motion: reduce) {
         .oal-node, .oal-node:hover { transform:none; }
       }
@@ -2675,6 +3298,19 @@ window.__ModuleLoader__.load({
         HYPOTHESIS_TYPES,
         NEEDS,
         PERMISSIONS_ROLE,
+        ONTOLOGY_ROLE,
+        ONTOLOGY_KIND_LABEL,
+        GATEWAY_LABEL,
+        buildOntologyModel,
+        // render-body smoke tests need the components themselves: the stub
+        // createElement cannot reach an unexported component.
+        OntologyView,
+        OntologyDrawerBody,
+        ontologyConformanceRows,
+        capabilityRows,
+        capabilityLabel,
+        scenarioChain,
+        capabilitiesOfFiles,
         BOUNDARY,
         truncateText,
         attentionRail,
