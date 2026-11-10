@@ -12,36 +12,27 @@
  * 不新增任何原版没有的按钮、弹窗、说明文案。
  */
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const candidates = [
-  join(ROOT, '..', 'bundled-data'),
-  join(ROOT, '..', '..'),
-  '/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica',
-];
-const REPLICA = candidates.find(dir => existsSync(join(dir, 'styles.css')));
-if (!REPLICA) throw new Error('Cannot find styles.css in any candidate directory: ' + candidates.join(', '));
+const REPLICA = join(ROOT, '..', 'bundled-data');
 
 const stylesCss = readFileSync(join(REPLICA, 'styles.css'), 'utf8');
 const reviewCss = readFileSync(join(REPLICA, 'review.css'), 'utf8');
 const indexHtml = readFileSync(join(REPLICA, 'index.html'), 'utf8');
-const appJs = readFileSync(join(REPLICA, 'app.js'), 'utf8');
-const reviewJs = readFileSync(join(REPLICA, 'review.js'), 'utf8');
 
 // 1. 提取 index.html 中的 #app 结构
 const appMatch = indexHtml.match(/<div id="app"[\s\S]*?<\/div>\s*<script/);
 if (!appMatch) throw new Error('Cannot find #app in index.html');
 const appTemplate = appMatch[0].replace(/\s*<script$/, '');
 
-// 2. 作用域化 CSS (将样式约束在 .dsh-at-host 内，避免污染宿主，同时重载 100vw/100dvh 为 100%)
-function scopeCss(css, prefix) {
-  // 处理全局选择器与单位
+// 2. CSS 只注入 ShadowRoot；:host 替代文档根选择器，避免任何全局 reset 泄漏。
+function scopeCss(css) {
   let s = css
-    .replace(/:root/g, prefix)
-    .replace(/html,\s*body/g, prefix)
+    .replace(/:root/g, ':host')
+    .replace(/html,\s*body/g, ':host')
     .replace(/\b100vw\b/g, '100%')
     .replace(/\b100dvh\b/g, '100%')
     .replace(/calc\(100vw - 346px\)/g, 'calc(100% - 36px)')
@@ -54,13 +45,14 @@ function scopeCss(css, prefix) {
 
   // 基础约束：让 #app 和容器充满 DSH 主面板
   const hostReset = `
-${prefix} {
+:host {
   position: relative;
+  display: block;
   width: 100%;
   height: 100%;
   overflow: hidden;
 }
-${prefix} .app {
+:host .app {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -71,7 +63,7 @@ ${prefix} .app {
   return hostReset + s;
 }
 
-const allCss = scopeCss(stylesCss + '\n' + reviewCss, '.dsh-at-host');
+const allCss = scopeCss(stylesCss + '\n' + reviewCss);
 
 // 3. 构造 client.js
 const clientJs = `/* AUTO-GENERATED from agent-tower-replica 4173 by pack-native.mjs — do not edit. */
@@ -150,41 +142,78 @@ function _towerFactory(require) {
         state.pitch=clamp(view.pitch,.28,.95);state.zoom=clamp(view.zoom,.58,1.8);
       }
       let towers = [];
-      let documents = [];
-      let sessions = [];
+      let documents = []; // 仅园区汇总；楼层严禁回退到此数组。
+      let sessions = []; // 仅园区汇总；楼层严禁回退到此数组。
+      let registrySummary = null;
+      let unassignedSessions = [];
+      let liveMode = 'unavailable';
+      let dataAvailable = false;
+      let renderedPersonCount = 0;
+
+      const escHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      const arrayOf = value => Array.isArray(value) ? value : [];
+      function metaFor(t, floor) { return arrayOf(t?.floorMeta)[floor - 1] || {}; }
+      function activeMeta() { return metaFor(currentTower(), state.floor); }
+      function floorSessions(meta = activeMeta()) { return arrayOf(meta.sessions); }
+      function floorDocuments(meta = activeMeta()) { return arrayOf(meta.documents); }
+      function floorActivity(meta = activeMeta()) { return arrayOf(meta.activity); }
+      function floorPath(meta = activeMeta()) { return meta.expandedPath || meta.path || '未登记路径'; }
+      function isExactFloor(meta = activeMeta()) { return meta.registration === 'exact' && meta.registered === true; }
+      function activityParts(activity) {
+        if (typeof activity === 'string') return { text: activity, time: '—', status: '已登记' };
+        return {
+          text: activity?.text || activity?.title || activity?.label || activity?.message || '已登记活动',
+          time: activity?.date || activity?.time || activity?.at || '—',
+          status: activity?.status || activity?.kind || '已登记',
+        };
+      }
+      function campusSessionCount() {
+        const registered = registrySummary?.sessionCount ?? registrySummary?.totalSessions ?? registrySummary?.count;
+        return Number.isFinite(registered) ? registered : sessions.length + unassignedSessions.length;
+      }
+      function setDataBadge(text, offline = false) {
+        root.querySelector('.data-badge')?.remove();
+        const bar = document.createElement('div');
+        bar.className = 'data-badge' + (offline ? ' data-badge-offline' : '');
+        bar.textContent = text;
+        root.appendChild(bar);
+      }
+      function updateCampusKpis() {
+        const kpis = container.querySelectorAll('#campus-kpis b');
+        if (!kpis.length) return;
+        kpis.forEach(kpi => { kpi.textContent = '—'; });
+        if (!dataAvailable) return;
+        kpis[0].textContent = String(towers.length);
+        kpis[1].textContent = String(campusSessionCount());
+        if (kpis[4]) kpis[4].textContent = String(documents.length);
+      }
 
       (async function bootstrapLive() {
         try {
           const r = await fetch('/dsh-tower/api/tower/state', { cache: 'no-store' });
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const d = await r.json();
-          if (!d.live || !Array.isArray(d.towers) || !d.towers.length) throw new Error('数据不完整');
-          towers = d.towers; sessions = d.sessions; documents = d.documents;
-          state.reportDate = (d.generatedAt || '').slice(0, 10);
-          
-          // 更新顶部 KPI
-          const kpis = container.querySelectorAll('#campus-kpis b');
-          if (kpis && kpis.length >= 5) {
-            kpis[0].textContent = towers.length;
-            kpis[1].textContent = sessions.length;
-            kpis[4].textContent = documents.length;
-          }
-
-          const oldBar = root.querySelector('.data-badge');
-          if (oldBar) oldBar.remove();
-          const bar = document.createElement('div');
-          bar.className = 'data-badge';
-          bar.textContent = \`实时数据 · \${d.source.slice(0, 46)}… · 产物链路:\${d.deliverablesStatus === 'unknown' ? '本机 UNKNOWN(不补模拟)' : '已接'}\`;
-          root.appendChild(bar);
+          if (disposed) return;
+          if (!Array.isArray(d.towers)) throw new Error('数据不完整');
+          towers = d.towers;
+          sessions = arrayOf(d.sessions);
+          documents = arrayOf(d.documents);
+          unassignedSessions = arrayOf(d.unassignedSessions);
+          registrySummary = d.registrySummary && typeof d.registrySummary === 'object' ? d.registrySummary : null;
+          liveMode = d.liveMode || 'snapshot-on-load';
+          dataAvailable = true;
+          state.reportDate = String(d.generatedAt || '').slice(0, 10);
+          updateCampusKpis();
+          setDataBadge(\`打开时快照 · \${String(d.source || '本机登记').slice(0, 46)} · 楼层仅显示本层登记\`);
           if (state.scene === 'floor') enterFloor(state.tower, state.floor, true);
           else goCampus(true, true);
         } catch (e) {
-          const oldBar = root.querySelector('.data-badge');
-          if (oldBar) oldBar.remove();
-          const bar = document.createElement('div');
-          bar.className = 'data-badge data-badge-offline';
-          bar.textContent = '演示数据 · 真实数据桥不可用(' + (e.message || e) + ')';
-          root.appendChild(bar);
+          if (disposed) return;
+          towers = []; sessions = []; documents = []; unassignedSessions = []; registrySummary = null;
+          liveMode = 'unavailable'; dataAvailable = false; renderedPersonCount = 0;
+          updateCampusKpis();
+          setDataBadge('数据不可用 · ' + (e.message || e), true);
+          goCampus(true, true);
         }
         resize();
       })();
@@ -373,20 +402,22 @@ function _towerFactory(require) {
         box(0,3.56,-4.58,14.0,.16,.42,{top:'#fcf7e8',front:'#eae2d6',right:'#d9d3c3'});
         box(-6.85,.05,-.10,.22,3.5,8.95,{top:'#f4efdf',front:'#eae5d7',right:'#d8d2c1'});
         box(-2.15,1.6,-4.36,7.1,1.75,.20,{top:'#5d4c3d',front:'#4e3d30',right:'#453c30'});
-        const names=['促销敏感性…','results.json','run-E 复核…','HANDOFF…','Context 契约…','大楼本体…'];
+        const docs=floorDocuments();
+        const names=Array.from({length:6},(_,i)=>String(docs[i]?.name || '未登记'));
         for(let i=0;i<6;i++){
           const x=-5.13+i*1.13;
           box(x,1.81,-4.20,.87,1.27,.08,{top:'#a78254',front:'#d8be91',right:'#8b7053'});
           wallPanel(x,1.9,-4.13,.63,.88,'#fff7ed');
           wallPanel(x,2.14,-4.12,.25,.28,'#e55355');
-          const p=P(x,2.28,-4.10);textAt('PDF',p.x,p.y,9,'#fff',true);
+          const p=P(x,2.28,-4.10);textAt('DOC',p.x,p.y,9,'#fff',true);
           const p2=P(x,1.64,-4.04);textAt(names[i].slice(0,8),p2.x,p2.y+3,9,'#f9efdd');
         }
         box(3.34,1.55,-4.33,2.0,1.5,.16,{top:'#344a58',front:'#1a3547',right:'#21394b'});
         wallPanel(3.34,1.6,-4.22,1.75,1.18,'#173245');
         for(let i=0;i<5;i++){let y=1.77+i*.22;strokeLine([[2.62,y,-4.1],[4.07,y,-4.1]],'#426176',.7);}
-        const k=P(3.30,2.72,-4.11);textAt('交付墙 · 可回源',k.x,k.y,11,'#c5d9e8',true);
-        for(let i=0;i<4;i++){let p=P(2.65,2.43-i*.18,-4.04);textAt(['run-E 交付','交付物  '+documents.length,'实时读取','磁盘原文'][i],p.x,p.y,9,'#d5e2ec')}
+        const k=P(3.30,2.72,-4.11);textAt('评阅档案 · 打开时快照',k.x,k.y,11,'#c5d9e8',true);
+        const wallLines=['评阅档案材料','本层交付物  '+docs.length,'打开时快照',docs.length?'真实会话档案':'未登记空态'];
+        for(let i=0;i<4;i++){let p=P(2.65,2.43-i*.18,-4.04);textAt(wallLines[i],p.x,p.y,9,'#d5e2ec')}
         box(5.55,0,-4.31,2.1,2.58,.25,{top:'#f3d3a0',front:'#f7dba8',right:'#e1bb86'});
         strokeLine([[5.55,.09,-4.12],[5.55,2.52,-4.12]],'#c2a37a',3);
         for(const x of [5.4,5.71])disc(x,1.23,-4.08,.04,'#ad8154');
@@ -431,12 +462,15 @@ function _towerFactory(require) {
         poly([[-1.03,.12,1.65],[1.67,.12,1.65],[1.67,1.83,1.65],[-1.03,1.83,1.65]],'#d4edeb',null,1,.15);
       }
       function floorPeople(){
+        const meta=activeMeta();
+        const peopleCount=isExactFloor(meta)?Math.min(13,floorSessions(meta).length):0;
+        renderedPersonCount=peopleCount;
         for(let i=0;i<10;i++){
           let x=-5.9+i*1.23, z=-2.05+(i%2)*.11;
-          desk(x,z,.82);person(x,z-.32,i);
+          desk(x,z,.82);if(i<peopleCount)person(x,z-.32,i);
         }
         for(let i=0;i<3;i++){
-          let x=-5.9+i*1.5,z=-3.0;desk(x,z,.8);person(x,z-.23,i+5);
+          let x=-5.9+i*1.5,z=-3.0;desk(x,z,.8);if(i+10<peopleCount)person(x,z-.23,i+5);
         }
         tree(-6.6,-3.8,.34);tree(6.3,-2.2,.48);
       }
@@ -444,65 +478,73 @@ function _towerFactory(require) {
       function textAt(text,x,y,size=12,color='#eee',bold=false){ctx.save();ctx.font=\`\${bold?'bold ':''}\${size}px ui-monospace,monospace\`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(text,x,y);ctx.restore()}
       function draw(){
         if(!W||!H)return;
-        settings();ctx.clearRect(0,0,W,H);hotspots=[];
+        settings();ctx.clearRect(0,0,W,H);hotspots=[];renderedPersonCount=0;
         state.scene==='campus'?campus():floor();
         if(state.night){ctx.fillStyle='#13202a35';ctx.fillRect(0,0,W,H)}
       }
       function place(el,x,y,dx=0,dy=0){el.style.left=\`\${Math.round(x+dx)}px\`;el.style.top=\`\${Math.round(y+dy)}px\`}
-      function label(text,cls,pt,onClick,dx=0,dy=0,title=''){
-        const el=document.createElement('button');el.type='button';el.className='world-label '+cls;el.innerHTML=text;el.title=title||el.textContent;place(el,pt.x,pt.y,dx,dy);el.addEventListener('click',e=>{e.stopPropagation();onClick?.()});labels.appendChild(el);return el;
+      function dom(tag, cls='', text) { const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=String(text);return node; }
+      function label(content,cls,pt,onClick,dx=0,dy=0,title=''){
+        const el=document.createElement('button');el.type='button';el.className='world-label '+cls;
+        if(content&&typeof content.nodeType==='number')el.appendChild(content);else el.textContent=String(content??'');
+        el.title=title||el.textContent;place(el,pt.x,pt.y,dx,dy);el.addEventListener('click',e=>{e.stopPropagation();onClick?.()});labels.appendChild(el);return el;
       }
-      function truncate(str,len=7){return str.length>len?str.slice(0,len-1)+'…':str}
+      function twoLineLabel(title, subtitle){const fragment=document.createDocumentFragment();fragment.append(document.createTextNode(title),dom('br'),dom('span','',subtitle));return fragment}
+      function truncate(str,len=7){const value=String(str||'');return value.length>len?value.slice(0,len-1)+'…':value}
       function rebuildLabels(){
         if (!labels) return;
-        labels.innerHTML='';const pillsContainer = $('floor-pills'); if (pillsContainer) pillsContainer.innerHTML='';
+        labels.replaceChildren();const pillsContainer = $('floor-pills'); if (pillsContainer) pillsContainer.replaceChildren();
         if(state.scene==='campus'){
-          towers.forEach((t,i)=>{
+          towers.forEach(t=>{
             const top=P(t.x,6.05,t.z);
-            const st = t.status || (i===0?'施工中':'已封顶');
-            const dot = /权威/.test(st)?'🟣':/暂停|未接/.test(st)?'🟡':/部分/.test(st)?'🟠':'🟢';
-            label(\`\${dot} \${st}\${t.real?' · 真实':''}\`,'tower-status',top,()=>openTower(t.id),25,-14,'查看'+t.label);
+            const st = t.status && t.status!=='实时' ? t.status : '打开时快照';
+            const dot = /权威/.test(st)?'🟣':/暂停|未接|不可用/.test(st)?'🟡':/部分/.test(st)?'🟠':'🟢';
+            label(\`\${dot} \${st}\`,'tower-status',top,()=>openTower(t.id),25,-14,'查看'+t.label);
             const ff=P(t.x,0.18,t.z+1.15);
-            label(\`<b>\${t.label}</b> │ \${t.floors.length} 个入口\`,'tower-footer',ff,()=>openTower(t.id),0,-3,'进入'+t.label);
-            const metas = t.floorMeta || [];
-            t.floors.forEach((name,j)=>{
+            const footer=dom('span');footer.append(dom('b','',t.label),document.createTextNode(\` │ \${arrayOf(t.floors).length} 个入口\`));
+            label(footer,'tower-footer',ff,()=>openTower(t.id),0,-3,'进入'+t.label);
+            arrayOf(t.floors).forEach((name,j)=>{
               const p=P(t.x, .64+j*.51,t.z+1.12);
-              const meta = metas[j] || {};
+              const meta = metaFor(t,j+1);
               const tip = \`\${t.label} F\${j+1}: \${meta.what || name}\${meta.source?' (来源:'+meta.source+')':''}\`;
-              const floorLabel = label(\`<span class=\"floor-num\">\${String(j+1).padStart(2,'0')}</span>\${truncate(name,7)}\`,'tower-floor',p,()=>enterFloor(t.id,j+1),-20,-2,tip);
+              const content=dom('span');content.append(dom('span','floor-num',String(j+1).padStart(2,'0')),document.createTextNode(truncate(name,7)));
+              const floorLabel = label(content,'tower-floor',p,()=>enterFloor(t.id,j+1),-20,-2,tip);
               floorLabel.dataset.tower = t.id; floorLabel.dataset.floor = String(j+1);
             });
           });
-          label('乒乓球台<br><span>休闲设施 · 对打待实装</span>','sign-label',P(-9.85,.45,-1.35),()=>toast('乒乓球台：园区休闲设施(表现隐喻),对打玩法待实装'),0,-18);
-          label('电玩城<br><span>休闲设施 · 小游戏待实装</span>','sign-label',P(-10,1.0,2.3),()=>toast('电玩城：互动设施(表现隐喻),小游戏待实装'),-9,3);
-          label('预留视图 · org-lining<br><span>待平台授权</span>','sign-label',P(-1.2,.45,11),()=>toast('组织视图已预留,数据待授权,不预填'),0,-15);
-          label('溢出工作区 ×24','sign-label',P(8.0,.5,1.8),()=>toast('24 个工作区完整在册(评阅面板·工作世界卡),楼层上限内不堆 3D'),0,1);
-          label('本机登记<br><span>工作区 · 2 个</span>','sign-label',P(8.25,.2,3.6),()=>toast('本机 workspaceRegistry 实测 2 个登记工作区'),0,3);
+          label(twoLineLabel('乒乓球台','休闲设施 · 对打待实装'),'sign-label',P(-9.85,.45,-1.35),()=>toast('乒乓球台：园区休闲设施(表现隐喻),对打玩法待实装'),0,-18);
+          label(twoLineLabel('电玩城','休闲设施 · 小游戏待实装'),'sign-label',P(-10,1.0,2.3),()=>toast('电玩城：互动设施(表现隐喻),小游戏待实装'),-9,3);
+          label(twoLineLabel('预留视图 · org-lining','待平台授权'),'sign-label',P(-1.2,.45,11),()=>toast('组织视图已预留,数据待授权,不预填'),0,-15);
+          if(dataAvailable)label(twoLineLabel('园区汇总',\`登记会话 \${campusSessionCount()} · 未分配 \${unassignedSessions.length}\`),'sign-label',P(8.0,.5,1.8),showReport,0,1);
+          label(twoLineLabel('打开时快照','未登记楼层显示空态'),'sign-label',P(8.25,.2,3.6),()=>toast('楼层只读取当前 floorMeta；未登记目录不补会话或交付物'),0,3);
         } else {
           const f=$('floor-pills');
+          const currentSessions=floorSessions();
           const slots=[[-5.7, 0.9, -2.1], [-3.2, 1.05, -1.9], [-4.7, 0.48, -0.3], [-0.7, 0.4, -1.9], [-2.2, 0.72, -0.2], [-1.2, 0.55, 0.4], [-3.9, 0.3, 0.5], [-0.2, 0.9, -2.5]];
-          const pills=sessions.slice(0,slots.length).map((s,i)=>[String(s.title).replace(/^页面决定\\s*[·・]\\s*/, '').replace(/（.*$/, '').trim(),slots[i][0],slots[i][1],slots[i][2],i]);
-          while(pills.length<slots.length)pills.push(['待新会话',slots[pills.length][0],slots[pills.length][1],slots[pills.length][2],pills.length]);
-          pills.forEach(([txt,x,y,z,index])=>{
-            let p=P(x,y,z);let b=document.createElement('button');b.type='button';b.className='session-pill'+(txt==='已封顶'?' pinned':'');const dot=document.createElement('span');dot.className='dot';b.append(dot,document.createTextNode(txt));b.title=sessions[index]?.title||txt;b.setAttribute('aria-label',b.title);if(!sessions[index]) b.disabled=true;place(b,p.x,p.y);if(sessions[index]) b.addEventListener('click',()=>openSession(index));if(f) f.appendChild(b)
+          currentSessions.slice(0,slots.length).forEach((session,index)=>{
+            const txt=String(session.title||'未命名会话').replace(/^页面决定\\s*[·・]\\s*/, '').replace(/（.*$/, '').trim();
+            const [,x,y,z]=[null,...slots[index]];
+            let p=P(x,y,z);let b=document.createElement('button');b.type='button';b.className='session-pill';const dot=document.createElement('span');dot.className='dot';b.append(dot,document.createTextNode(txt));b.title=String(session.title||txt);b.setAttribute('aria-label',b.title);place(b,p.x,p.y);b.addEventListener('click',()=>openSession(index));if(f)f.appendChild(b);
           });
-          label('交付物 · 图书馆','tower-status',P(5.3,2.72,-4.3),()=>toggleArtifacts(true),28,-30);
+          label(\`本层交付物 · \${floorDocuments().length}\`,'tower-status',P(5.3,2.72,-4.3),()=>toggleArtifacts(true),28,-30);
         }
         container.dispatchEvent(new CustomEvent('tower:scene-updated'));
       }
 
       function openTower(id){
-        const t=towers.find(x=>x.id===id)||towers[0];
+        const t=towers.find(x=>x.id===id);
         if (!t) return;
-        let rows=t.floors.map((name,i)=>\`<button class="modal-row" data-enter="\${t.id}/\${i+1}"><span class="session-status">F\${i+1}</span><strong>\${name}</strong><span class="right">进入楼层 ›</span></button>\`).join('');
-        openModal(\`\${t.label} · \${t.desc}\`,\`<p>\${t.floors.length} 个项目楼层,点击任意楼层进入。登记会话按目录全路径精确匹配,未登记目录不计数;交付物为可回源材料,实时读取磁盘。</p><div class="modal-grid"><div class="modal-kpi"><small>项目楼层</small><strong>\${t.floors.length}</strong></div><div class="modal-kpi"><small>登记会话</small><strong>\${t.sessions ?? '未知'}</strong></div><div class="modal-kpi"><small>可回源交付物</small><strong>\${documents.filter(d=>d.sid).length}</strong></div></div><div class="modal-section">选择楼层</div>\${rows}\`,'建筑');
-        $('modal-body').querySelectorAll('[data-enter]').forEach(b=>b.addEventListener('click',()=>{let [id,f]=b.dataset.enter.split('/');closeModal();enterFloor(id,+f)}));
+        const floorNames=arrayOf(t.floors);
+        const totals=floorNames.reduce((sum,_,i)=>{const meta=metaFor(t,i+1);sum.sessions+=floorSessions(meta).length;sum.documents+=floorDocuments(meta).length;return sum},{sessions:0,documents:0});
+        const rows=floorNames.map((name,i)=>\`<button class="modal-row" data-enter="\${escHtml(t.id)}/\${i+1}"><span class="session-status">F\${i+1}</span><strong>\${escHtml(name)}</strong><span class="right">\${floorSessions(metaFor(t,i+1)).length} 会话 · \${floorDocuments(metaFor(t,i+1)).length} 材料 ›</span></button>\`).join('');
+        openModal(\`\${t.label} · \${t.desc}\`,\`<p>\${floorNames.length} 个项目楼层，点击任意楼层进入。每层只显示本层真实会话与评阅档案材料；未登记目录显示空态。</p><div class="modal-grid"><div class="modal-kpi"><small>项目楼层</small><strong>\${floorNames.length}</strong></div><div class="modal-kpi"><small>逐层会话合计</small><strong>\${totals.sessions}</strong></div><div class="modal-kpi"><small>逐层材料合计</small><strong>\${totals.documents}</strong></div></div><div class="modal-section">选择楼层</div>\${rows}<p class="plan-note">打开时快照；不使用园区会话或文档给楼层兜底。</p>\`,'建筑');
+        $('modal-body').querySelectorAll('[data-enter]').forEach(b=>b.addEventListener('click',()=>{let [towerId,f]=b.dataset.enter.split('/');closeModal();enterFloor(towerId,+f)}));
       }
 
       function enterFloor(id,floor=1,preserveView=false){
-        const t=towers.find(x=>x.id===id)||towers[0];
-        if (!t) return;
-        state.scene='floor';state.tower=t.id;state.floor=floor;
+        const t=towers.find(x=>x.id===id);
+        if (!t || !arrayOf(t.floors)[floor-1]) return;
+        state.scene='floor';state.tower=t.id;state.floor=floor;state.activeSession=null;
         if(!preserveView)restoreCamera();state.reference=false;
         const refLayer = $('reference-layer'); if (refLayer) refLayer.classList.add('hidden');
         const refImg = $('reference-image'); if (refImg) refImg.src='/dsh-tower/api/asset?name=reference-floor';
@@ -510,16 +552,23 @@ function _towerFactory(require) {
         for(const eid of ['floor-heading','sessions-btn','floor-pills','activity-card','artifacts-card']) {
           const el = $(eid); if (el) el.classList.remove('hidden');
         }
+        const meta=activeMeta(), currentSessions=floorSessions(meta), currentDocuments=floorDocuments(meta), currentActivity=floorActivity(meta);
         const floorName=t.floors[floor-1]||t.name;
-        const ft = $('floor-title'); if (ft) { ft.textContent=floorName.split(' — ')[0]; ft.title=floorName; }
-        const fp = $('floor-path'); if (fp) fp.textContent=t.path;
+        const ft = $('floor-title'); if (ft) { ft.textContent=String(floorName).split(' — ')[0]; ft.title=floorName; }
+        const fp = $('floor-path'); if (fp) { fp.textContent=floorPath(meta);fp.title=floorPath(meta); }
         const fi = $('floor-index'); if (fi) fi.textContent=\`F\${floor}\`;
-        const ss = $('stat-session'); if (ss) ss.textContent=t.sessions ?? '未知';
-        const sa = $('stat-artifacts'); if (sa) sa.textContent=documents.filter(d=>d.sid).length;
-        const ac = $('artifact-count'); if (ac) ac.textContent=\`\${documents.filter(d=>d.sid).length} 个\`;
-        const latest=sessions[0];
-        const at = $('activity-text'); if (at) at.textContent=latest?String(latest.title).slice(0,40):'暂无真实动态';
-        const actTime=container.querySelector('.activity-row > span:first-child');if(actTime)actTime.textContent=latest?.date||'—';
+        const ss = $('stat-session'); if (ss) ss.textContent=String(currentSessions.length);
+        const sa = $('stat-artifacts'); if (sa) sa.textContent=String(currentDocuments.length);
+        const ac = $('artifact-count'); if (ac) ac.textContent=\`\${currentDocuments.length} 个\`;
+        const seatCount=$('floor-seat-count');if(seatCount)seatCount.textContent=String(currentSessions.length);
+        const sessionsButton=$('sessions-btn');if(sessionsButton)sessionsButton.textContent=\`楼层会话 \${currentSessions.length} ›\`;
+        const latest=currentActivity.length?activityParts(currentActivity[0]):null;
+        const at = $('activity-text'); if (at) at.textContent=latest?String(latest.text).slice(0,80):'本层未登记真实动态';
+        const actTime=container.querySelector('.activity-row > span:first-child');if(actTime)actTime.textContent=latest?.time||'—';
+        const actStatus=container.querySelector('.activity-row .small-pill');if(actStatus)actStatus.textContent=latest?.status||'未登记';
+        const floorTag=container.querySelector('.activity-row .floor-pill-tag');if(floorTag)floorTag.textContent=\`F\${floor}\`;
+        const subdued=container.querySelector('.floor-h-row .subdued');if(subdued)subdued.textContent=isExactFloor(meta)?'● 已登记 · 状态以真实会话为准':'● 未登记 · 空态';
+        const health=$('floor-health');if(health)health.textContent='● 健身房 · 状态未知';
         const artCard = $('artifacts-card'); if (artCard) artCard.classList.remove('expanded');
         const artFilter = $('artifact-filter'); if (artFilter) artFilter.value='';
         renderArtifacts();

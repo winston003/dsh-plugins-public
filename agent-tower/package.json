@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-agent-tower",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "3D Agent Tower workbench as a native DSH panel: campus/floors/people/review/night/map/camera-memory.",
@@ -15,6 +15,7 @@
     "client.js",
     "host/*.js",
     "host/*.cjs",
+    "scripts/build-client.mjs",
     "bundled-data/**/*",
     "cordis.patch.yml",
     "locale/*.json",
@@ -36,7 +37,9 @@
   },
   "scripts": {
     "build": "node scripts/build-client.mjs",
-    "test": "node tests/review-camera.test.cjs && node --test tests/scope-security.test.mjs"
+    "build:check": "node scripts/build-client.mjs && git diff --exit-code -- client.js",
+    "test": "node --test tests/*.test.mjs tests/*.test.cjs",
+    "test:browser": "node tests/browser-verify.cjs"
   },
   "license": "MIT",
   "main": "index.js"
