@@ -1,6 +1,6 @@
 {
  "schema": "tower-views-v3",
- "updatedAt": "2026-11-09T01:45:00+08:00",
+ "updatedAt": "2026-11-10",
  "principles": [
   "楼=云空间大文件夹(可挂多个工作区的容器)——owner 2026-11-09 澄清的 DSH 部署结构,取代'领域做楼'猜测",
   "视图=摆放方案,只引用既有对象;不复制任务状态,不产生权限,未知显示未知",
@@ -683,6 +683,217 @@
    ],
    "facilities": [],
    "annex": null
+  },
+  {
+   "id": "business-tech-cognition-v1",
+   "active": false,
+   "label": "全景分类 · 商业产品/技术工程/认知方法(64 项目全覆盖)",
+   "note": "来源:owner 2026-11-10 转发的分类方案(agent 归纳)。已对账:方案所列 63 项目全部真实存在(零幻觉),补 dots-ws/research-judgment-studio 后 64 个一级目录全覆盖;4 个隐藏工具目录(.dashou-git/.hermes-scratch/.claude/.spec-workflow)非项目不入楼。与 my-world-v1 口径不同(商业/技术/认知 vs 工作台/组织/知识),并存可切换。owner 未确认,激活需拍板。改视图不改项目位置。",
+   "memoryRefs": [
+    "viking://user/default/resources/pc-knowledge/catalog.json"
+   ],
+   "towers": [
+    {
+     "id": "tower-business",
+     "label": "商业楼 · 产生现实交换",
+     "semantic": "对客交付/搭手商业化/求职/独立产品变现",
+     "floorsActive": [
+      {
+       "path": "~/workspace/guomao-collab-demo",
+       "what": "国茂商业协作演示(邀请/分工/HANDOFF/交付复核六幕)",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/guomao-dsh-demo",
+       "what": "国茂 DSH 演示现场",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/guomao-ppt-pack",
+       "what": "对客 PPT/园区可视化交付包",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/dashou-sensitive-path-rc30",
+       "what": "搭手敏感路径安全底座 rc30(商业版)",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/careeros",
+       "what": "CareerOS 求职产品实验",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      }
+     ],
+     "floorsOverflow": [
+      "dashou-eval-fixture",
+      "resume-mining",
+      "zhizhe-interview-lab",
+      "myson-person",
+      "publishing-production-function",
+      "huashu-motion-test",
+      "sign-in-with-chatgpt-devkit",
+      "watermark-tool"
+     ],
+     "overflowNote": "8 个相关工作区在溢出清单(完整可见,不进 3D——楼层不超高)"
+    },
+    {
+     "id": "tower-tech",
+     "label": "工程楼 · 一人千军万马的武装",
+     "semantic": "DSH 体系/网关桥接/OCR 算力/运行时与备份",
+     "floorsActive": [
+      {
+       "path": "~/workspace/dsh-personal-agent",
+       "what": "工作台主项目(Living Canvas/任务板 3112/本体建模)",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/dsh-superagent-prototype",
+       "what": "SuperAgent 原型(GitHub/飞书接单)",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/dsh-plugins",
+       "what": "DSH 插件仓(agent-tower 大楼沙盘在此)",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/dsh-mobile-collab",
+       "what": "手机协作面(手持端组织接入)",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/local-doc-ocr",
+       "what": "本地文档 OCR 批量解析",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      }
+     ],
+     "floorsOverflow": [
+      "dsh-superagent-play",
+      "dsh-official-platform",
+      "dsh-plugin",
+      "dsh-widget-renderer",
+      "dsh-autodiscovery-v3",
+      "dsh-task-board",
+      "dsh-intelligence-site",
+      "dsh-jev-guard",
+      "dsh-memory-isolated",
+      "dsh-observatory-web",
+      "mac-agent-control",
+      "opencode-bridge",
+      "realtime-venus-bridge",
+      "antigravity-proxy",
+      "MiniCPM-OCR-repo",
+      "personal-backup",
+      "hermit",
+      "local-portal",
+      "ponytail",
+      "rocket-launch",
+      "pi-personal-agent"
+     ],
+     "overflowNote": "21 个相关工作区在溢出清单(完整可见,不进 3D——楼层不超高)"
+    },
+    {
+     "id": "tower-cognition",
+     "label": "认知楼 · 长期资产与自进化",
+     "semantic": "本体/评测自进化/组织协议/知识沉淀/研究",
+     "floorsActive": [
+      {
+       "path": "~/workspace/renyue-ontology-lab",
+       "what": "人月聊 IT 本体实验库(11 个 sharptoolbox 克隆分层生态)",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/agent-eval",
+       "what": "agent 评测与改进独立工程(五件套/工单制)",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/deepseek-harness",
+       "what": "DeepSeek Harness 评测鞍座(上游跟踪)",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/loopx",
+       "what": "LoopX 深研循环引擎",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/lining",
+       "what": "Lining 组织协议治理仓",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/research-judgment-studio",
+       "what": "博士训练研究工程(Organization Science 投稿)",
+       "source": "owner 转发方案 2026-11-10(已对账)",
+       "registered": false
+      }
+     ],
+     "floorsOverflow": [
+      "onto-forge",
+      "arch-lens-candidate",
+      "decision-model",
+      "hermes-metalearn",
+      "OpenMAIC",
+      "lining-skills",
+      "warmbyte-skills",
+      "JevEmbed",
+      "LLM-knowledgeBase",
+      "kcs",
+      "expert-note",
+      "paperclip",
+      "moltbook-research",
+      "evidence-based-humanizer",
+      "DeepTutor",
+      "system-coloured-figure",
+      "ainativeorg-dev",
+      "external-watch",
+      "dots-ws"
+     ],
+     "overflowNote": "19 个相关工作区在溢出清单(完整可见,不进 3D——楼层不超高)"
+    }
+   ],
+   "facilities": [],
+   "projection": {
+    "cloudspaceNote": "个人笔记本场景:云空间≈整块磁盘。可视化只投影'工作形态'子集——磁盘上的缓存/依赖/归档/系统文件永不入园;规则显式可配置,不悄悄截断。",
+    "selection": {
+     "roots": [
+      "~/workspace",
+      "~/Desktop"
+     ],
+     "workspacePredicate": "目录含 .git / AGENTS.md / package.json / .continuity 之一 → 工作区候选",
+     "towerRule": "含多个子工作区的大文件夹=一楼;根层散落的工作区按 owner 指定分组,未指定前不入园(不自动猜测归属)"
+    },
+    "limits": {
+     "maxTowers": 8,
+     "maxFloorsPerTower": 10,
+     "floorOverflow": "截断+显示'还有 N 层未展示'(完整清单在证据面板,不堆进 3D)",
+     "towerOverflow": "低活跃楼移入园区边缘'仓库区',标注非活跃"
+    },
+    "depth": 2,
+    "excluded": [
+     "node_modules",
+     ".git",
+     "缓存/依赖/构建产物",
+     "~/PrivateVault(永不寻址)",
+     "iCloud 迁出中的目录(待 owner 决定同步策略)"
+    ]
+   }
   }
  ]
 }

@@ -140,7 +140,12 @@ async function createReviewEngine(options) {
   async function ensureDisk() {
     if (diskReady) return;
     await fs.mkdir(dataRoot, { recursive: true, mode: 0o700 });
-    if (await fs.realpath(dataRoot) !== dataRoot) throw fail('unsafe_storage', '本地记录目录被链接替换，拒绝写入', 503);
+    // 只拒绝“目录本身被链接替换”。不能用 realpath(dataRoot) !== dataRoot：
+    // macOS 的 /var 是 /private/var 的链接，os.tmpdir() 会因此被误判成攻击。
+    const stat = await fs.lstat(dataRoot);
+    if (stat.isSymbolicLink() || !stat.isDirectory()) {
+      throw fail('unsafe_storage', '本地记录目录被链接替换，拒绝写入', 503);
+    }
     diskReady = true;
   }
 
@@ -278,7 +283,9 @@ async function createReviewEngine(options) {
     const legacy = await legacyReceipts();
     const rows = merged(own, legacy);
     const summary = s.data.available ? dataSummary(s.data.text) : null;
-    const LIVE_DOCS = new Set(['handoff', 'handoffE', 'workerLedger', 'acceptance']);
+    // 版本锚定只含产物类证据：交接记录、台账、验收单、本体/规范等活文档仍在证据面板展示，
+    // 但不进 version/sameStable——否则改一次文档就把人已写下的意见判成"旧版本"。
+    const LIVE_DOCS = new Set(['handoff', 'handoffE', 'workerLedger', 'acceptance', 'ontology', 'initfw']);
     const items = itemDefs(summary).map((item) => {
       const evidence = item.sourceIds.map((id) => publicSource(s[id]));
       const version = hash(JSON.stringify({ id: item.id, schema: 'review-v2', sources: evidence.filter((e) => !LIVE_DOCS.has(e.id)).map((e) => [e.id, e.sha256, e.available]) }));
@@ -295,6 +302,9 @@ async function createReviewEngine(options) {
     const V = loadViews(viewsFile);
     return {
       mode: 'local-review',
+      queueKind: 'fixed-review-archive',
+      queueLabel: '4173 实验档案评阅',
+      genericTaskQueue: false,
       connectedToAgent: false,
       actor: '本机浏览器用户（非组织账号认证）',
       view: {

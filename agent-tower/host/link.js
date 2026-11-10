@@ -13,6 +13,7 @@
 import crypto from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { assertWritableStoreDir } from './guards.js';
 
 export const FOLLOWUP_STATUSES = Object.freeze(['queued', 'running', 'completed', 'failed', 'cancelled', 'note']);
 export const FOLLOWUP_ORIGIN = 'personal-agent';
@@ -198,10 +199,7 @@ export function createLinkService(opts) {
   let rootReal = null;
   async function guardRoot() {
     if (rootChecked && rootReal) return;
-    await fs.mkdir(dataRoot, { recursive: true, mode: 0o700 });
-    const real = await fs.realpath(dataRoot);
-    if (real !== dataRoot) throw new Error('数据目录被链接替换，拒绝写入');
-    rootReal = real;
+    rootReal = await assertWritableStoreDir(dataRoot, fs, path);
     rootChecked = true;
   }
 

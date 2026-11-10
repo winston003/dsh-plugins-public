@@ -8,6 +8,7 @@
  */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { assertWritableStoreDir } from './guards.js';
 
 const KEY_RE = /^(campus|floor:[a-z0-9-]+:[0-9]{1,2})$/;
 const LIMITS = {
@@ -52,9 +53,7 @@ export function createCameraStore(dataRoot) {
 
   async function persist(next) {
     writing = writing.then(async () => {
-      await fs.mkdir(dataRoot, { recursive: true, mode: 0o700 });
-      const real = await fs.realpath(dataRoot);
-      if (real !== path.resolve(dataRoot)) throw new Error('数据目录被链接替换，拒绝写入');
+      await assertWritableStoreDir(dataRoot, fs, path);
       const tmp = `${file}.tmp-${process.pid}`;
       await fs.writeFile(tmp, JSON.stringify(next, null, 2), { mode: 0o600 });
       await fs.rename(tmp, file);

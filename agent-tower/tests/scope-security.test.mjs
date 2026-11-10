@@ -5,7 +5,18 @@ import os from 'node:os';
 
 import { buildState, parseAllowedRoots } from '../host/state.js';
 
-test('授权范围安全门禁：未配置 allowedRoots 时 fail-closed（不暴露工作区与会话）', async () => {
+test('授权范围安全门禁：未配置 allowedRoots 时完整状态 fail-closed', async (t) => {
+  const previousHome = process.env.DSH_HOME;
+  const previousProfile = process.env.DSH_PROFILE;
+  process.env.DSH_HOME = '/private/runtime/dsh-home';
+  process.env.DSH_PROFILE = 'private-profile-secret';
+  t.after(() => {
+    if (previousHome === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = previousHome;
+    if (previousProfile === undefined) delete process.env.DSH_PROFILE;
+    else process.env.DSH_PROFILE = previousProfile;
+  });
+
   const mockRegistry = {
     list: () => [
       { id: 'ws-1', path: '/workspace/ainativeorg-dev', sessionIds: ['s1', 's2'], status: async () => 'ok' },
@@ -29,14 +40,23 @@ test('授权范围安全门禁：未配置 allowedRoots 时 fail-closed（不暴
     },
   };
   const reviewEngine = {
-    snapshot: async () => ({ items: [], receipts: [], receiptCount: 0, legacyReceiptCount: 0, dshReceiptCount: 0, worker: { autoRun: false } }),
+    snapshot: async () => ({
+      items: [{ id: 'private-item', evidence: [{ path: '/private/review/evidence.md' }] }],
+      receipts: [{ requestId: 'private-receipt', ledger: '/private/review/opinions.jsonl' }],
+      receiptCount: 1,
+      legacyReceiptCount: 1,
+      dshReceiptCount: 0,
+      worker: { autoRun: false, ledger: '/private/review/worker-ledger.jsonl' },
+      workerLedger: [{ path: '/private/review/worker-ledger.jsonl' }],
+      newOpinionsChannel: { ledger: '/private/review/opinions.jsonl' },
+    }),
   };
 
-  // 1. 未配置任何范围 (allowedRoots: null)
   const state = await buildState(ctx, {
-    sourceRoot: '',
+    sourceRoot: '/private/snapshot/source-root',
     reviewEngine,
     allowedRoots: null,
+    origin: 'https://tower.invalid/private/origin-secret',
   });
 
   assert.equal(state.live.scope.configured, false, 'scope 必须标明未配置');
@@ -47,6 +67,40 @@ test('授权范围安全门禁：未配置 allowedRoots 时 fail-closed（不暴
   assert.equal(state.live.agents.count, 0, '未配置时会话数量必须为 0');
   assert.equal(state.live.agents.agents.length, 0, '未配置时绝不能暴露任何会话');
   assert.equal(state.live.agents.outOfScopeCount, 4, '必须仅统计范围外会话数量');
+
+  assert.equal(state.view.status, 'scope_unconfigured');
+  assert.deepEqual(state.view.towers, []);
+  assert.equal(state.mapping.status, 'scope_unconfigured');
+  assert.deepEqual(state.mapping.orphanWorkspaces, []);
+  assert.equal(state.snapshot.status, 'scope_unconfigured');
+  assert.deepEqual(state.snapshot.files, []);
+  assert.equal(state.review.status, 'scope_unconfigured');
+  assert.equal(state.review.itemCount, 1, '只保留安全的评阅项计数');
+  assert.equal(state.review.receiptCount, 1, '只保留安全的回执计数');
+  assert.deepEqual(state.review.items, []);
+  assert.deepEqual(state.review.receipts, []);
+  assert.equal(state.instance.home, null);
+  assert.equal(state.instance.origin, null);
+  assert.equal(state.permissions.executionAuthorized, false);
+
+  const serialized = JSON.stringify(state);
+  const sensitiveMaterials = [
+    '/workspace/ainativeorg-dev',
+    '/home/otheruser/secret-project',
+    '/workspace/guomao-private',
+    '/private/snapshot/source-root',
+    '/private/review/evidence.md',
+    '/private/review/opinions.jsonl',
+    '/private/review/worker-ledger.jsonl',
+    '/private/runtime/dsh-home',
+    '/private/origin-secret',
+    'private-item',
+    'private-receipt',
+    'private-profile-secret',
+  ];
+  for (const sensitive of sensitiveMaterials) {
+    assert.ok(!serialized.includes(sensitive), `完整 state 不得包含敏感材料：${sensitive}`);
+  }
 });
 
 test('授权范围安全门禁：配置 allowedRoots 白名单时仅返回范围内工作区，范围外仅做聚合计数', async () => {

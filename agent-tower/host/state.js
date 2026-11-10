@@ -282,7 +282,7 @@ async function mapFloors(ctx, live, dailyRegistry, viewsFile) {
   // 登记了但没有出现在任何楼层的真实工作区 → 园区登记清单（不硬塞进楼层）
   const declaredPaths = new Set();
   for (const tower of active.towers || []) for (const f of tower.floorsActive || []) {
-    const e = expandPath(f.path);
+    const e = await expandPath(f.path);
     if (e.ok) declaredPaths.add(norm(e.value));
   }
   const orphanWorkspaces = (live.workspaces || []).filter((w) => !declaredPaths.has(norm(w.path)));
@@ -380,10 +380,92 @@ function snapshotLayer(sourceRoot) {
   };
 }
 
+function safeCount(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+
+/** 未配置 scope 时只保留固定字段与聚合计数，绝不原样转发私有数据层。 */
+function scopeUnconfiguredLayers(rawReview) {
+  const status = 'scope_unconfigured';
+  const note = '未配置授权范围 (allowedRoots)；私有数据层已安全降级，仅保留状态与聚合计数。';
+  return {
+    instance: {
+      status,
+      profile: null,
+      home: null,
+      origin: null,
+      pid: process.pid,
+    },
+    view: {
+      status,
+      error: status,
+      id: null,
+      label: null,
+      note,
+      towers: [],
+      facilities: [],
+      annex: null,
+      projection: null,
+    },
+    viewsMeta: {
+      status,
+      error: status,
+      updatedAt: null,
+      activeViewId: null,
+      path: null,
+      principles: [],
+      invariants: [],
+    },
+    mapping: {
+      status,
+      error: status,
+      generatedAt: new Date().toISOString(),
+      viewId: null,
+      declaredFloorCount: 0,
+      shownFloorCount: 0,
+      exactCount: 0,
+      parentRegisteredCount: 0,
+      dailySnapshotCount: 0,
+      unregisteredCount: 0,
+      unresolvedCount: 0,
+      missingCount: 0,
+      liveRegistryCount: 0,
+      orphanWorkspaces: [],
+      summary: {},
+      note,
+    },
+    snapshot: {
+      status,
+      error: status,
+      source: '4173 对照项目（只读快照层）',
+      note,
+      cloudspaceRegistry: null,
+      towersReal: null,
+      currentWorld: null,
+      generatedAt: null,
+      files: [],
+    },
+    review: {
+      status,
+      error: status,
+      mode: 'local-review',
+      itemCount: Array.isArray(rawReview?.items) ? rawReview.items.length : 0,
+      items: [],
+      receipts: [],
+      receiptCount: safeCount(rawReview?.receiptCount),
+      legacyReceiptCount: safeCount(rawReview?.legacyReceiptCount),
+      dshReceiptCount: safeCount(rawReview?.dshReceiptCount),
+      worker: { autoRun: rawReview?.worker?.autoRun === true },
+      executionAuthorized: false,
+      note,
+    },
+  };
+}
+
 export async function buildState(ctx, deps) {
   const { sourceRoot, reviewEngine, allowedRoots } = deps;
-  const isScopeConfigured = Boolean(allowedRoots);
-  const liveReg = await liveWorkspaces(ctx, allowedRoots);
+  const isScopeConfigured = Array.isArray(allowedRoots) ? allowedRoots.length > 0 : Boolean(allowedRoots);
+  const liveReg = await liveWorkspaces(ctx, isScopeConfigured ? allowedRoots : null);
   const allowedSessionIds = new Set();
   for (const ws of liveReg.workspaces) {
     for (const sid of ws.sessionIds || []) allowedSessionIds.add(sid);
@@ -395,12 +477,35 @@ export async function buildState(ctx, deps) {
     agents: liveAgt,
     scope: {
       configured: isScopeConfigured,
-      allowedRoots: allowedRoots || [],
+      allowedRoots: isScopeConfigured ? allowedRoots : [],
     },
     note: isScopeConfigured
       ? '3092 实例实时数据（已通过 allowedRoots 范围过滤）'
       : '未配置授权范围 (allowedRoots)；工作区与会话数据已安全阻断',
   };
+  const permissions = {
+    pageGrantsNothing: true,
+    localOpinionIsNotApproval: true,
+    executionAuthorized: false,
+    note: '页面展示与评阅不产生权限；本机意见不自动等同组织审批或生产执行授权。',
+  };
+
+  if (!isScopeConfigured) {
+    let rawReview = null;
+    try { rawReview = await reviewEngine.snapshot(); } catch { /* 降级结构不因私有材料不可读而失败 */ }
+    return {
+      mark: 'dsh-agent-tower-host-v1',
+      generatedAt: new Date().toISOString(),
+      ...scopeUnconfiguredLayers(rawReview),
+      live,
+      deliverables: {
+        status: 'scope_unconfigured',
+        note: '未配置授权范围 (allowedRoots)；不读取或展示交付物材料。',
+      },
+      permissions,
+    };
+  }
+
   const viewsFile = resolveSnapshotFile(sourceRoot, 'views.json');
   const dailyRegistry = readJson(resolveWorldFile(sourceRoot, 'cloudspace-registry.json'), null);
   const { view, viewsMeta, mapping } = await mapFloors(ctx, live.registry, dailyRegistry, viewsFile);
@@ -425,12 +530,7 @@ export async function buildState(ctx, deps) {
       status: 'unknown',
       note: '本机 DSH 实例没有 session→deliverables 的平台字段（4173 亦然）；不补 mock，可回源材料见 review.evidence。',
     },
-    permissions: {
-      pageGrantsNothing: true,
-      localOpinionIsNotApproval: true,
-      executionAuthorized: false,
-      note: '页面展示与评阅不产生权限；本机意见不自动等同组织审批或生产执行授权。',
-    },
+    permissions,
   };
 }
 

@@ -8,8 +8,8 @@
         # 支持数组或以逗号分隔的环境变量 DSH_TOWER_ALLOWED_ROOTS。
         allowedRoots:
           - ~/workspace
-          - /workspace
-          - /Users/whilewon
+        # 可选：独立个人助理回执通道的令牌（由 Lead 在 index.js 接入服务端校验）；空字符串表示未配置。
+        # followupToken: ""
         # 可选：如果指定了自定义快照目录则优先读取；未指定或文件缺失时自动使用插件内置快照
         sourceRoot: ""
         # 本机评阅流水与持久化数据目录（未指定时默认为 ${DSH_HOME}/state/agent-tower/data）

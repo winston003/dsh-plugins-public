@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 
 import { buildState, parseAllowedRoots } from './host/state.js';
 import { createLinkService } from './host/link.js';
+import { assertFollowupChannel, assertScopeConfigured } from './host/guards.js';
+import { buildTowerProjection } from './host/tower-projection.js';
 
 const require = createRequire(import.meta.url);
 // 同进程跨插件共享通道的稳定 key：cordis 服务名与 globalThis Symbol 同名，
@@ -29,8 +31,9 @@ const { createReviewEngine } = require(REVIEW_CORE_PATH);
 export const inject = ['webServer'];
 
 const DEFAULTS = {
-  sourceRoot: '/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af',
-  dataRoot: '/Users/whilewon/.zcode/workspace/9f47e72c-d990-4335-a084-2ad3e84ae7af/agent-tower-replica/dsh-plugin/data',
+  sourceRoot: '',
+  dataRoot: '',
+  followupToken: '',
 };
 
 const JSON_HEADERS = {
@@ -81,6 +84,8 @@ export async function apply(ctx, config = {}) {
   })();
   const dataRoot = path.resolve(opts.dataRoot || process.env.DSH_TOWER_DATA_ROOT || defaultDataRoot);
   const writeToken = crypto.randomBytes(32).toString('base64url');
+  // 页面写令牌与助理回执通道严格分离；未配置独立令牌时回执写入默认关闭。
+  const followupToken = String(opts.followupToken || process.env.DSH_TOWER_FOLLOWUP_TOKEN || '');
   const bootedAt = new Date().toISOString();
 
   fs.mkdirSync(dataRoot, { recursive: true, mode: 0o700 });
@@ -117,6 +122,9 @@ export async function apply(ctx, config = {}) {
     try {
       const found = registry.list().find((ws) => ws && String(ws.id) === String(workspaceId));
       if (!found) return null;
+      const foundPath = path.resolve(found.path || '');
+      const inScope = Array.isArray(allowedRoots) && allowedRoots.some((root) => foundPath === root || foundPath.startsWith(root + path.sep));
+      if (!inScope) return null;
       return {
         workspaceId: String(found.id),
         path: found.path || null,
@@ -180,8 +188,12 @@ export async function apply(ctx, config = {}) {
 
 
       if (method === 'GET' && (p === '/api/ping' || p === '/ping')) {
-        return json(res, 200, { ok: true, mark: 'dsh-agent-tower-host-v1', bootedAt, sourceRoot, dataRoot, link: { selection: linkService.files.selection, followups: linkService.files.followups } });
+        return json(res, 200, { ok: true, mark: 'dsh-agent-tower-host-v1', bootedAt });
       }
+
+      // DSH 登录鉴权之外的第二层数据范围门禁：未配置 scope 时，任何数据、
+      // 快照、材料、回执或写接口都不开放；ping 只保留无敏感信息的存活状态。
+      assertScopeConfigured(allowedRoots);
 
       if (method === 'GET' && p === '/api/state') {
         const body = await state();
@@ -191,55 +203,7 @@ export async function apply(ctx, config = {}) {
 
       if (method === 'GET' && (p === '/api/tower/state' || p === '/tower/state')) {
         const full = await state();
-        const towers = (full.view?.towers || []).map((t, i) => ({
-          id: t.id,
-          label: t.label,
-          name: t.name || t.id,
-          desc: t.semantic?.split(/[(:]/)[0]?.slice(0, 30) || t.desc || '',
-          status: full.live?.registry ? '实时' : '快照缺失',
-          x: t.x,
-          z: t.z,
-          accent: t.accent,
-          items: t.floors?.length || 0,
-          sessions: t.sessions,
-          sessionsNote: '登记会话按目录全路径精确匹配;未登记目录不计数,不推算',
-          files: null,
-          path: t.floors?.[0]?.path || '',
-          floors: (t.floors || []).map(f => f.name),
-          floorMeta: t.floors || [],
-          overflow: t.overflow || [],
-          overflowNote: t.overflowNote || ''
-        }));
-        const sessions = [];
-        for (const r of (full.review?.receipts || []).slice(0, 3)) {
-          sessions.push({ title: `页面决定 · ${r.decisionLabel || r.decision}`, date: (r.at || '').slice(5, 16).replace('T', ' '), status: '已回执', avatar: 'owner' });
-        }
-        for (const w of (full.review?.workerLedger || []).slice(0, 2)) {
-          sessions.push({ title: w.rejected ? `决策消费器拒绝(${w.rejected})` : `决策消费器执行(${(w.actions || []).length} 动作)`, date: (w.at || '').slice(5, 16).replace('T', ' '), status: w.rejected ? '已拒绝' : '真实执行', avatar: 'worker' });
-        }
-        for (const ws of (full.live?.registry?.workspaces || []).slice(0, 4)) {
-          sessions.push({ title: `${ws.title || ws.workspaceId?.slice(0, 8)}(登记会话 ${ws.sessionCount})`, date: 'registry', status: '已登记·状态未知', avatar: 'dsh', sessionId: ws.workspaceId });
-        }
-        const documents = [
-          { name: 'run-E/report.md(owner 已验收)', sid: 'reportE', size: '1.8 KB', time: '2026-11-09', summary: '促销效果敏感性分析。最新页面决定: 认可已核对部分。' },
-          { name: 'results.json(结构化计算)', sid: 'resultsE', size: '0.6 KB', time: '2026-11-09', summary: '结构化计算结果; 冻结基线核验以 verify4 实际退出码为准。' },
-          { name: 'review-e.md(复核记录)', sid: 'reviewE', size: '6.5 KB', time: '2026-11-09', summary: 'Agent B 复核记录; 实时读取自磁盘。' },
-          { name: 'worker-ledger.jsonl', sid: 'workerLedger', size: '1.2 KB', time: '2026-11-09', summary: '决策消费器执行回执(实时读取自磁盘)。' },
-          { name: 'OWNER-ACCEPTANCE / views.json / TOWER-ONTOLOGY', size: '—', time: '2026-11-09', summary: '验收单(历史)+ 三栋楼视图 + 本体规范。' }
-        ];
-        return json(res, 200, {
-          generatedAt: full.generatedAt,
-          live: true,
-          source: 'views.json(my-world-v1) + 3092 workspaceRegistry + .review-data 回执',
-          towers,
-          sessions,
-          documents,
-          deliverableCount: documents.length,
-          opinionCount: full.review?.receiptCount || 0,
-          workerReceiptCount: full.review?.workerLedger?.length || 0,
-          deliverablesStatus: 'unknown',
-          deliverablesNote: 'UNKNOWN: 本机无平台产物链路数据'
-        });
+        return json(res, 200, buildTowerProjection(full));
       }
 
       if (method === 'GET' && (p === '/api/review/state' || p === '/review/state')) {
@@ -286,12 +250,9 @@ export async function apply(ctx, config = {}) {
       }
 
       if (method === 'POST' && p === '/api/followups') {
-        const givenToken = req.headers['x-review-token'] || req.headers['x-dsh-tower-token'];
-        if (!timingSafeEqual(String(givenToken || ''), writeToken)) {
-          throw Object.assign(new Error('页面会话已失效，请刷新'), { code: 'token_refused', status: 403 });
-        }
+        // 页面 writeToken 不再具有助理回执权限；独立通道未配置时默认关闭。
+        assertFollowupChannel(followupToken, req.headers['x-dsh-tower-followup-token'], timingSafeEqual);
         const input = await readBody(req, 32 * 1024);
-        // 回执来源必须是个人助理；页面自身或其它来源一律拒绝（不伪造执行方）。
         linkService.assertFollowupOrigin(input && input.origin);
         const saved = await linkService.recordFollowup(input);
         return json(res, 200, saved);
