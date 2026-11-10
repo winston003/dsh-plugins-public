@@ -1,5 +1,9 @@
 # 交付报告 · Agent 大楼 3D 工作台 DSH 原生插件
 
+> **历史报告（v0.1.2）**：以下记录只代表 2026-11-09 的复刻版，不再作为当前语义或验收依据。
+> v0.2.0 已修正本文所述的全局样式“局部约束”、实时 KPI 和交付物口径；当前契约见 `CLIENT-CONTRACT.md`，
+> 当前对象语义见 `bundled-data/agent-tower-replica/TOWER-ONTOLOGY.md`。
+
 - 日期：2026-11-09
 - 实例：DSH play 实例（`superagent-play` profile，`http://127.0.0.1:3092/`）
 - 插件包：`agent-tower-replica/dsh-plugin/`（包名 `@local/dsh-agent-tower`，已安装并生效）
