@@ -20,8 +20,8 @@
   {
    "id": "my-world-v1",
    "active": true,
-   "label": "我的世界 · 三栋楼(按实际工作目录+OpenViking 记忆归纳)",
-   "note": "owner 2026-11-09 授权从 OpenViking 项目实体循环调取归纳。每层附'关心什么'(来源逐条标)。归类可退回——改视图不改项目位置。楼层超 10 的楼:活跃层入 3D,其余进溢出清单。",
+   "label": "我的世界 · 三栋楼(商业产品 · 技术工程 · 认知方法)",
+   "note": "按 2026-11-10 物理磁盘与三维度原则重构。A=商业交付与求职/B=个人工作台与武装/C=认知资产与自进化。16 个楼层全部物理真实存在。楼层超上限进溢出清单。",
    "memoryRefs": [
     "viking://user/default/memories/entities/平台/dsh.md",
     "viking://user/default/peers/-Users-whilewon-Documents/memories/entities/项目/dsh-personal-agent.md",
@@ -31,160 +31,164 @@
    ],
    "towers": [
     {
-     "id": "tower-workbench",
-     "label": "A 楼 · 个人智能工作台",
-     "semantic": "核心阵地:基于 DSH 把想法变成可行动、可验证、可复用的成果(记忆锚:dsh.md『用户指定 DSH 作为个人工作台承载平台』)",
+     "id": "tower-business",
+     "label": "A 座 · 商业交付与求职",
+     "semantic": "商业交付/求职主线/现金流对账(对账现实 · 最高现实优先级)",
      "floorsActive": [
       {
-       "path": "~/workspace/dsh-personal-agent",
-       "what": "工作台主项目:Living Canvas/任务板(3112/3080)/本体建模/五组产品能力",
-       "source": "OpenViking dsh-personal-agent.md",
-       "registered": false
-      },
-      {
-       "path": "~/.zcode/workspace/…/agent-tower-replica",
-       "what": "3D 工作台本体与真实闭环(本 Mission)",
-       "source": "本会话",
-       "registered": false
-      },
-      {
-       "path": "~/.zcode/workspace/…/ab-experiment",
-       "what": "Context 反向工程与 A/B 实验区",
-       "source": "本会话",
-       "registered": false
-      },
-      {
-       "path": "~/workspace/dsh-memory-isolated",
-       "what": "DSH 独立记忆接入(隔离 OpenViking,3080/19433)",
-       "source": "OpenViking dsh-memory-isolated.md",
-       "registered": false
-      },
-      {
-       "path": "~/workspace/dsh-official-platform",
-       "what": "DSH 官方平台参照",
-       "source": "实测目录",
-       "registered": false
-      },
-      {
-       "path": "~/workspace/dsh-superagent-prototype",
-       "what": "Super Agent 原型(收活→评估→执行→回报)",
-       "source": "实测目录",
-       "registered": false
-      }
-     ],
-     "floorsOverflow": [
-      "dsh-task-board",
-      "dsh-autodiscovery-v3",
-      "dsh-mobile-runtime",
-      "dsh-mobile-collab",
-      "dsh-jev-guard",
-      "dsh-plugin",
-      "dsh-observatory-web",
-      "dsh-widget-renderer",
-      "deepseek-harness",
-      "hermes-metalearn",
-      "hermit",
-      "antigravity-proxy"
-     ],
-     "overflowNote": "12 个相关工作区在溢出清单(完整可见,不进 3D——楼层不超高)"
-    },
-    {
-     "id": "tower-org-collab",
-     "label": "B 楼 · 组织与协作",
-     "semantic": "Lining 组织实验/搭手商业化/演示交付(记忆锚:lining 公约借鉴、搭手 dashou『安全保险丝与责任边界』)",
-     "floorsActive": [
-      {
-       "path": "~/workspace/ainativeorg-dev",
-       "what": "Lining DSH 组织平台实验仓(gateway/插件/契约)",
-       "source": "OpenViking guomao-ppt-pack 项目域",
-       "registered": false
-      },
-      {
-       "path": "~/workspace/lining",
-       "what": "Lining 治理仓(公约/项目/learning)",
-       "source": "实测目录",
-       "registered": false
-      },
-      {
-       "path": "~/workspace/lining-skills",
-       "what": "Lining 技能集",
-       "source": "实测目录",
+       "path": "~/Documents/工作",
+       "what": "求职与职业事实主线(简历母版/面试题库/求职机会池)",
+       "source": "现实对账",
        "registered": false
       },
       {
        "path": "~/workspace/guomao-collab-demo",
-       "what": "组织协作演示",
-       "source": "实测目录",
+       "what": "国茂商业交付成品(唯一对外在线自主浏览站)",
+       "source": "对外交付",
        "registered": false
       },
       {
-       "path": "~/workspace/guomao-ppt-pack",
-       "what": "园区可视化/演示交付包(12-园区可视化)",
-       "source": "实测目录",
+       "path": "~/workspace/dashou-sensitive-path-rc30",
+       "what": "搭手企业级安全边界(执行层安全隔离与防写穿)",
+       "source": "商业底座",
        "registered": false
-      }
-     ],
-     "floorsOverflow": [
-      "guomao-dsh-demo",
-      "dashou-eval-fixture",
-      "dashou-sensitive-path-rc30"
-     ],
-     "overflowNote": "搭手相关 3 个工作区在溢出清单(开源个人版+企业版方向,见搭手 dashou.md 2026-10-31 下一步)"
-    },
-    {
-     "id": "tower-knowledge-product",
-     "label": "C 楼 · 知识与产品",
-     "semantic": "知识库/情报系统/面向用户的产品与内容(记忆锚:pc-knowledge『知识治理与项目管理』、快慢双时钟情报系统)",
-     "floorsActive": [
+      },
       {
        "path": "~/workspace/careeros",
-       "what": "CareerOS 产品实验",
-       "source": "实测目录+Documents 路由",
+       "what": "CareerOS 独立求职产品探索",
+       "source": "产品探索",
        "registered": false
       },
       {
-       "path": "~/workspace/dsh-intelligence-site",
-       "what": "情报站点",
-       "source": "实测目录",
-       "registered": false
-      },
-      {
-       "path": "~/workspace/DeepTutor",
-       "what": "知识库/辅导",
-       "source": "实测目录",
-       "registered": false
-      },
-      {
-       "path": "~/workspace/LLM-knowledgeBase",
-       "what": "LLM 知识库",
-       "source": "实测目录",
-       "registered": false
-      },
-      {
-       "path": "~/workspace/expert-note",
-       "what": "专家笔记",
-       "source": "实测目录",
-       "registered": false
-      },
-      {
-       "path": "~/workspace/evidence-based-humanizer",
-       "what": "证据化改写(ln9527 系)",
-       "source": "实测目录",
+       "path": "~/workspace/myson-person",
+       "what": "伴学育儿产品探索",
+       "source": "产品探索",
        "registered": false
       }
      ],
      "floorsOverflow": [
-      "JevEmbed",
-      "decision-model",
-      "agent-eval",
-      "OpenMAIC",
-      "MiniCPM-OCR-repo",
-      "local-doc-ocr",
-      "huashu-motion-test",
-      "kcs",
-      "external-watch"
+      "zhizhe-interview-lab",
+      "resume-mining",
+      "sign-in-with-chatgpt-devkit",
+      "watermark-tool",
+      "publishing-production-function"
      ],
-     "overflowNote": "9 个研究/工具类工作区在溢出清单"
+     "overflowNote": "5 个商业相关工作区在溢出清单(完整在册,不堆进 3D)"
+    },
+    {
+     "id": "tower-tech",
+     "label": "B 座 · 个人工作台与武装",
+     "semantic": "基于 DSH 框架的生产力外骨骼(打造外骨骼 · 指挥千军万马)",
+     "floorsActive": [
+      {
+       "path": "~/workspace/dsh-personal-agent",
+       "what": "DSH 工作台主控(Living Canvas/任务板 3112/本体建模)",
+       "source": "主控台",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/dsh-plugins/agent-tower",
+       "what": "3D Agent 指挥沙盘(全景空间可视化/多端装配)",
+       "source": "本工作台",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/dsh-memory-isolated",
+       "what": "隔离记忆节点(隔离 OpenViking,保障主库纯净)",
+       "source": "技术底座",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/dsh-jev-guard",
+       "what": "Jev 决策守门器(拦截不可逆误操作)",
+       "source": "安全护栏",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/local-doc-ocr",
+       "what": "本地离线 OCR 算力(MiniCPM-OCR 批量图文解析)",
+       "source": "本地算力",
+       "registered": false
+      }
+     ],
+     "floorsOverflow": [
+      "dsh-superagent-prototype",
+      "dsh-official-platform",
+      "dsh-mobile-collab",
+      "antigravity-proxy",
+      "opencode-bridge",
+      "realtime-venus-bridge",
+      "personal-backup",
+      "ponytail",
+      "hermit",
+      "local-portal",
+      "MiniCPM-OCR-repo",
+      "dsh-task-board",
+      "dsh-plugin",
+      "dsh-superagent-play"
+     ],
+     "overflowNote": "14 个工程工作区在溢出清单(完整在册,不堆进 3D)"
+    },
+    {
+     "id": "tower-cognition",
+     "label": "C 座 · 认知资产与自进化",
+     "semantic": "沉淀业务本体、跑通自进化评测、长效知识复利(沉淀本体 · 实现长线复利)",
+     "floorsActive": [
+      {
+       "path": "~/Documents/人本Wiki",
+       "what": "人本长期 Wiki(长期语义/知识网络)",
+       "source": "长期元资产",
+       "registered": false
+      },
+      {
+       "path": "~/Documents/元思考",
+       "what": "人生五问与元思考(决策模型与元思考记录)",
+       "source": "长期元资产",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/ainativeorg-dev",
+       "what": "AI Native 组织实验(Lining 组织协议/协同规范)",
+       "source": "组织实验",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/renyue-ontology-lab",
+       "what": "人月聊 IT 业务本体实验室(Schema 建模/元本体演进)",
+       "source": "本体建模",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/deepseek-harness",
+       "what": "DeepSeek Harness 自进化评测(智能体自进化与评测鞍座)",
+       "source": "自进化底座",
+       "registered": false
+      },
+      {
+       "path": "~/workspace/JevEmbed",
+       "what": "语义向量与知识底座(一手论文直采/研报知识图谱)",
+       "source": "向量底座",
+       "registered": false
+      }
+     ],
+     "floorsOverflow": [
+      "agent-eval",
+      "loopx",
+      "dots-ws",
+      "decision-model",
+      "arch-lens-candidate",
+      "expert-note",
+      "research-judgment-studio",
+      "evidence-based-humanizer",
+      "moltbook-research",
+      "lining",
+      "hermes-metalearn",
+      "DeepTutor",
+      "OpenMAIC",
+      "external-watch",
+      "warmbyte-skills"
+     ],
+     "overflowNote": "15 个认知研究工作区在溢出清单(完整在册,不堆进 3D)"
     }
    ],
    "facilities": [

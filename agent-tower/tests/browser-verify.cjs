@@ -225,15 +225,17 @@ class CDP {
   assert.equal(snapA.renderedPersonCount, 0, '未登记楼层 (exact=0) 必须渲染 0 个小人');
   assert.deepEqual(snapA.activeSessions, [], '未登记楼层 activeSessions 必须为空');
 
-  console.log('13. 切换到 B 座 F1 验证逐层数据隔离');
-  await cdp.eval('window.AgentTowerScene?.focus?.("org-collab", 1)');
+  console.log('13. 切换到第二座大楼 F1 验证逐层数据隔离');
+  const catalog = await cdp.eval('window.AgentTowerScene?.catalog?.()');
+  const secondTowerId = catalog?.[1]?.id || 'tech';
+  await cdp.eval(`window.AgentTowerScene?.focus?.("${secondTowerId}", 1)`);
   await sleep(500);
   const snapB = await cdp.eval('window.AgentTowerScene?.snapshot?.()');
-  console.log('B座F1快照:', snapB?.activeFloorName, snapB?.activeFloorPath);
+  console.log('第二座大楼F1快照:', snapB?.activeFloorName, snapB?.activeFloorPath);
   assert.ok(snapB);
   assert.notEqual(snapB.activeFloorName, snapA.activeFloorName, '不同楼层名称不得相同');
   assert.notEqual(snapB.activeFloorPath, snapA.activeFloorPath, '不同楼层路径不得相同');
-  assert.equal(snapB.renderedPersonCount, 0, 'B座未登记楼层亦必须为 0 个小人');
+  assert.equal(snapB.renderedPersonCount, 0, '未登记楼层亦必须为 0 个小人');
 
   console.log('14. 返回园区并验证全局概览');
   await cdp.eval('window.AgentTowerScene?.overview?.()');
