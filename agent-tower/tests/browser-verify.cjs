@@ -202,6 +202,45 @@ class CDP {
   const note = await cdp.eval('document.querySelector("#camera-note")?.textContent');
   console.log('视角注记:', note);
 
+  console.log('11. 验证宿主样式未受全局污染 (CSS 严格限定在 .dsh-at-host)');
+  const styleCheck = await cdp.eval(`(() => {
+    const outerButtons = [...document.querySelectorAll('button:not(.dsh-at-host *)')];
+    const outerSample = outerButtons.find(b => b.textContent.trim().length > 0) || outerButtons[0];
+    const computed = outerSample ? getComputedStyle(outerSample) : null;
+    return {
+      outerButtonCount: outerButtons.length,
+      outerButtonBg: computed?.backgroundColor || null,
+      outerBorder: computed?.borderStyle || null,
+      hasHostScopedRule: !!document.querySelector('#tower-scoped-style')?.textContent?.includes('.dsh-at-host'),
+    };
+  })()`);
+  console.log('宿主隔离检查:', JSON.stringify(styleCheck));
+  assert.equal(styleCheck.hasHostScopedRule, true, 'CSS 规则必须限定在 .dsh-at-host');
+  assert.ok(styleCheck.outerButtonCount > 0, '宿主外层按钮必须存在');
+
+  console.log('12. 验证两楼层数据隔离与 exact=0 无真实小人');
+  const snapA = await cdp.eval('window.AgentTowerScene?.snapshot?.()');
+  console.log('A座F1场景快照:', JSON.stringify(snapA, null, 2));
+  assert.ok(snapA, 'AgentTowerScene.snapshot 必须可用');
+  assert.equal(snapA.renderedPersonCount, 0, '未登记楼层 (exact=0) 必须渲染 0 个小人');
+  assert.deepEqual(snapA.activeSessions, [], '未登记楼层 activeSessions 必须为空');
+
+  console.log('13. 切换到 B 座 F1 验证逐层数据隔离');
+  await cdp.eval('window.AgentTowerScene?.focus?.("org-collab", 1)');
+  await sleep(500);
+  const snapB = await cdp.eval('window.AgentTowerScene?.snapshot?.()');
+  console.log('B座F1快照:', snapB?.activeFloorName, snapB?.activeFloorPath);
+  assert.ok(snapB);
+  assert.notEqual(snapB.activeFloorName, snapA.activeFloorName, '不同楼层名称不得相同');
+  assert.notEqual(snapB.activeFloorPath, snapA.activeFloorPath, '不同楼层路径不得相同');
+  assert.equal(snapB.renderedPersonCount, 0, 'B座未登记楼层亦必须为 0 个小人');
+
+  console.log('14. 返回园区并验证全局概览');
+  await cdp.eval('window.AgentTowerScene?.overview?.()');
+  await sleep(400);
+  const campusSnap = await cdp.eval('window.AgentTowerScene?.snapshot?.()');
+  assert.equal(campusSnap.scene, 'campus');
+
   await cdp.shot('/tmp/dsh-native-verified.png');
   console.log('截图已保存: /tmp/dsh-native-verified.png');
   console.log('浏览器错误列表:', cdp.errors);
