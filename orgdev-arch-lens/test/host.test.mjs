@@ -278,6 +278,14 @@ test('ontology route refuses a non-GET, a missing id and a path-shaped id', asyn
     await ctx.routes[0].handler({ method: 'GET', url: '/arch-lens/api/ontology?id=../../etc/passwd', headers: { host: 'x' } }, traversal)
     assert.equal(traversal.status, 400, 'a path-shaped id must never reach the filesystem')
     assert.equal(JSON.parse(traversal.body).error, 'bad_id')
+
+    // Every id shape the baseline uses must pass the validator; a 5-letter kind
+    // prefix (ASSOC / DICT) used to be rejected as malformed.
+    for (const id of ['OBJ-OC-ACCOUNT', 'BHV-OC-OPEN-SESSION', 'RULE-OC-FAIL-CLOSED', 'EVT-OC-ACCOUNT-ACTIVATED', 'SCN-OC-COPY-TO-DECISION', 'QR-OC-ROSTER', 'ASSOC-OC-MESSAGE-FROM-ACCOUNT', 'DICT-OC-ACCOUNT-ROLE']) {
+      const res = fakeRes()
+      await ctx.routes[0].handler({ method: 'GET', url: `/arch-lens/api/ontology?id=${id}`, headers: { host: 'x' } }, res)
+      assert.notEqual(res.status, 400, `${id} must not be rejected as malformed`)
+    }
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

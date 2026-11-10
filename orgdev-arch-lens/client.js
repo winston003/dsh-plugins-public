@@ -1048,6 +1048,7 @@ window.__ModuleLoader__.load({
 
     const ONTOLOGY_KIND_LABEL = {
       aggregate: '业务对象',
+      dictionary: '数据字典',
       association: '聚合关联',
       behavior: '行为',
       rule: '规则',

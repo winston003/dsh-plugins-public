@@ -693,6 +693,8 @@ export function buildOntologyDetail(models, id) {
   if (aggregate) return { kind: 'aggregate', ...aggregate }
   const association = (m1.aggregate_associations ?? []).find((item) => item.id === key)
   if (association) return { kind: 'association', ...association }
+  const dictionary = (m1.data_dictionaries ?? []).find((item) => item.id === key)
+  if (dictionary) return { kind: 'dictionary', ...dictionary }
   const behavior = (m2.behaviors ?? []).find((item) => item.id === key)
   if (behavior) return { kind: 'behavior', ...behavior }
   const rule = (m3.rules ?? []).find((item) => item.id === key)

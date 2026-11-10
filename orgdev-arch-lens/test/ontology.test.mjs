@@ -345,6 +345,7 @@ test('node detail resolves every view and returns null for an unknown id', () =>
   const models = fixture()
   assert.equal(buildOntologyDetail(models, 'OBJ-T-ACCOUNT').kind, 'aggregate')
   assert.equal(buildOntologyDetail(models, 'ASSOC-T-1').kind, 'association')
+  assert.equal(buildOntologyDetail(models, 'DICT-T-ROLE').kind, 'dictionary')
   assert.equal(buildOntologyDetail(models, 'BHV-T-OPEN').kind, 'behavior')
   assert.equal(buildOntologyDetail(models, 'RULE-T-DISABLED').kind, 'rule')
   assert.equal(buildOntologyDetail(models, 'EVT-T-OPENED').kind, 'event')

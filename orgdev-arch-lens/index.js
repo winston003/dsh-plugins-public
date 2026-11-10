@@ -179,7 +179,10 @@ export function apply(ctx, config = {}) {
         if (method !== 'GET') return json(res, 405, { ok: false, error: 'method_not_allowed' })
         const id = String(url.searchParams.get('id') ?? '').trim()
         if (!id) return json(res, 400, { ok: false, error: 'missing_id' })
-        if (!/^[A-Z]{2,4}-[A-Z0-9-]{3,64}$/.test(id)) return json(res, 400, { ok: false, error: 'bad_id' })
+        // Every id shape in the baseline starts with a 2-5 letter kind prefix
+        // (OBJ / BHV / RULE / EVT / SCN / QR / ASSOC / DICT) and never contains a
+        // separator that could escape a path.
+        if (!/^[A-Z]{2,6}-[A-Z0-9-]{3,64}$/.test(id)) return json(res, 400, { ok: false, error: 'bad_id' })
         let detail
         try {
           detail = await ontologyDetail(id, { config: cfg })
