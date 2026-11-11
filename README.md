@@ -6,6 +6,8 @@ WarmByteStudio 的 DeepSeek Harness（DSH）插件集合仓库。
 | --- | --- | --- |
 | [orgdev-arch-lens](./orgdev-arch-lens/) | orgdev DEV 架构透镜：以 winston003 为主体的范围台账、权限边界页（门/墙外/规则）、断层视图、假设能力影响推演、角色视角、问题链证据下钻与只读快照对比 | 0.3.0-rc.1（候选） |
 | [agent-tower](./agent-tower/) | Agent 大楼 3D 工作台：Canvas 园区、精确 Workspace/Session 投影、空工位、4173 实验档案评阅、完整 scope 与独立助理回执通道 | 0.2.0 |
+| [dsh-task-board](./dsh-task-board/) | DSH 独立任务板：受限状态机流转、持久化存储与独立任务看板面板 | 0.0.9 |
+| [dsh-jev-guard](./dsh-jev-guard/) | Jev 决策守门器：基于 JEV 决策模型的 DSH 原生治理拦截与只读快速放行 | 0.1.0 |
 
 ## 目录约定
 
