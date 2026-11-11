@@ -1,0 +1,29 @@
+{
+  "name": "dsh-jev-guard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Jev System One decision model integration for DeepSeek Harness (DSH) governance",
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./src/client.js",
+    "./gate": "./src/gate.js",
+    "./apply": "./src/apply.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:live": "node test/live-api.test.js"
+  }
+}
