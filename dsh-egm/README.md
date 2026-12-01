@@ -1,5 +1,7 @@
 # dsh-egm
 
+[![CI](https://github.com/winston003/dsh-plugins-public/actions/workflows/ci.yml/badge.svg)](https://github.com/winston003/dsh-plugins-public/actions/workflows/ci.yml)
+
 [Elephant–Goldfish Model（EGM）](https://github.com/google/elephant-goldfish-model)
 的 DeepSeek Harness 接入。9 个技能、10 个零上下文评审者 persona、5 份判据标准。
 
@@ -8,7 +10,7 @@
 | 版本 | 0.1.0 |
 | 许可 | Apache-2.0（见 [LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0)） |
 | 运行时依赖 | 无。只向宿主已有的 `ctx.skills` 注册技能 |
-| Node | `^22.19.0 \|\| >=24.0.0`（与 DSH 一致） |
+| Node | `^22.19.0 \|\| >=24.0.0`（与 DSH 一致）；CI 在 22 / 24 双版本上实测通过 |
 | 已测 DSH | `@deepseek-ai/dsh` `0.1.5-rc.2` |
 | 上游 | `google/elephant-goldfish-model` @ `d306fb1`，见 [PROVENANCE.md](./PROVENANCE.md) |
 
@@ -89,11 +91,11 @@ persona 与判据标准零改动——这是升级时最省事的部分。
 | **紧耦合内部 seam** | 用的是 `ctx.skills.register()`，属 DSH 内部接口，不是公开 API 承诺。DSH 升级可能改签名 | 单测固定了调用形状，改动能被 `npm test` 抓到一起改；长期应在 DSH 提供公开插件 API 后迁移 |
 | **未做多语言** | 上游技能正文英文，本插件新增部分中文 | 有意为之（便于与上游 diff）。若要统一中文，需维护一份译文的 diff 基线 |
 | **没搬上游的宿主清单与测试夹具** | `.claude-plugin/`、`tests/`、`TEST.md`、`test_scenarios.yaml` 未随包分发 | 需要时去上游取；它们与 DSH 运行无关 |
-| **只在 Node 24 上手工跑过** | 本机没有 Node 22，`engines` 声明的 22.19 未本地实测 | 本 PR 已把 CI 改成对两个插件跑 Node 22 / 24 双版本矩阵，合入后由 CI 覆盖 |
 
 ## 6. 我们验证了什么
 
-跑 `npm test`，13 项，全过（Node 24.21.0，耗时 < 100ms）：
+跑 `npm test`，13 项，全过。本地 Node 24.21.0（耗时 < 100ms）；
+仓库 CI 在 Node 22.19+ 与 24 上同样全过（`main` 上的 Actions 记录）。
 
 | 验证项 | 方法 |
 | :--- | :--- |
