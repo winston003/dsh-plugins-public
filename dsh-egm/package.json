@@ -1,0 +1,31 @@
+{
+  "name": "dsh-egm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Elephant-Goldfish Model (EGM) design review skills for DeepSeek Harness (DSH)",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./manifest": "./src/manifest.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "skills",
+    "agents",
+    "resources",
+    "docs",
+    "cordis.patch.yml",
+    "README.md",
+    "PROVENANCE.md",
+    "LICENSE-APACHE-2.0"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
