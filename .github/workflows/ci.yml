@@ -11,10 +11,17 @@ permissions:
 
 jobs:
   test:
+    name: ${{ matrix.plugin }} (node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        node-version: [20.x, 22.x]
+        plugin:
+          - dsh-jev-guard
+          - dsh-egm
+        node-version:
+          - 22.x
+          - 24.x
 
     steps:
       - uses: actions/checkout@v4
@@ -24,21 +31,8 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Check client.js syntax (agent-tower)
-        run: node --check agent-tower/client.js
-
-      - name: Verify clean client reproduction (agent-tower)
-        run: |
-          cd agent-tower
-          node scripts/build-client.mjs
-          node --check client.js
-
-      - name: Run agent-tower unit & scope security tests
-        run: |
-          cd agent-tower
-          npm test
-
-      - name: Run orgdev-arch-lens tests
-        run: |
-          cd orgdev-arch-lens
-          npm test
+      # Every plugin in this repo is dependency-free: `npm test` needs no install
+      # step and there is no lockfile to restore.
+      - name: npm test (${{ matrix.plugin }})
+        working-directory: ${{ matrix.plugin }}
+        run: npm test
